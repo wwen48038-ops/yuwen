@@ -1,0 +1,1098 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小墨点语文乐园</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 布局思路：一张“课本里的天空”——首页是一排像绘本封面一样的课程卡，进入课程后分成五个闯关步骤（看一看→读一读→认一认→想一想→玩一玩） */
+/* 刻意只用一套明亮的儿童配色（不跟随深色模式），所有颜色都在这里定义 */
+:root{
+  --sky:#d6efff;
+  --sky-deep:#7cc6f2;
+  --paper:#fffdf7;
+  --ink:#2a3756;
+  --ink-soft:#5b6886;
+  --sun:#ffc93c;
+  --sun-deep:#f2a516;
+  --berry:#ff6b8a;
+  --berry-deep:#e2476a;
+  --leaf:#4cbf7a;
+  --leaf-deep:#2e9a5a;
+  --violet:#8f7cf0;
+  --line:#e3e8f4;
+  --shadow:0 6px 0 rgba(42,55,86,.12);
+  --font-ui:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --font-poem:"Kaiti SC","STKaiti","KaiTi","楷体","BiauKai","Songti SC",serif;
+  --font-round:"Yuanti SC","YouYuan","幼圆","PingFang SC","Microsoft YaHei",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{
+  background:linear-gradient(180deg,var(--sky) 0%,#eef8ff 55%,#fff7e3 100%);
+  background-attachment:fixed;
+  color:var(--ink);
+  font-family:var(--font-ui);
+  font-size:16px;
+  line-height:1.7;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0 48px;
+  overflow-x:hidden;
+}
+button{font-family:inherit;color:inherit;cursor:pointer}
+button:focus-visible,.card:focus-visible,.char:focus-visible{outline:3px solid var(--violet);outline-offset:3px}
+.wrap{max-width:980px;margin:0 auto;position:relative;z-index:1}
+
+/* 背景里慢慢飘的云 */
+.sky-deco{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.cloud{position:absolute;background:#fff;border-radius:999px;opacity:.85;animation:drift linear infinite}
+.cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud::before{width:55%;height:160%;left:15%;top:-70%}
+.cloud::after{width:40%;height:130%;left:50%;top:-50%}
+@keyframes drift{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
+
+/* 顶部 */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:18px 8px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0}
+.brand b{font-family:var(--font-round);font-size:22px;letter-spacing:.06em}
+.mascot{width:52px;height:52px;flex:none;animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
+.star-pill{display:flex;align-items:center;gap:6px;background:#fff;border-radius:999px;padding:6px 16px 6px 10px;box-shadow:var(--shadow);font-weight:700;font-variant-numeric:tabular-nums}
+.star-pill svg{width:26px;height:26px}
+.star-pill.pop{animation:pop .5s}
+@keyframes pop{40%{transform:scale(1.25)}}
+
+/* 首页 */
+.hero{text-align:left;padding-block:18px 26px;display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center}
+.hero h1{font-family:var(--font-round);font-size:clamp(30px,6vw,48px);line-height:1.2;margin:0 0 10px;text-wrap:balance}
+.hero h1 .hl{color:var(--berry);display:inline-block;animation:wiggle 3s ease-in-out infinite}
+@keyframes wiggle{0%,90%,100%{transform:rotate(0)}93%{transform:rotate(-6deg)}96%{transform:rotate(6deg)}}
+.hero p{margin:0;color:var(--ink-soft);max-width:34em}
+.hero-mascot{width:150px;height:150px;animation:bob 3s ease-in-out infinite}
+.shelf-title{font-family:var(--font-round);font-size:20px;margin:6px 0 14px;display:flex;align-items:center;gap:8px}
+.shelf-title small{font-family:var(--font-ui);font-size:13px;color:var(--ink-soft);font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.card{
+  background:var(--paper);border-radius:26px;overflow:hidden;border:3px solid #fff;
+  box-shadow:0 10px 0 rgba(42,55,86,.10),0 18px 30px rgba(42,55,86,.10);
+  text-align:left;padding:0;display:flex;flex-direction:column;
+  transition:transform .35s cubic-bezier(.34,1.56,.64,1),box-shadow .3s;
+  animation:rise .7s cubic-bezier(.34,1.56,.64,1) both;
+}
+.card:hover{transform:translateY(-8px) rotate(-1deg)}
+.card:active{transform:translateY(-2px) scale(.98)}
+.card:nth-child(2){animation-delay:.08s}.card:nth-child(3){animation-delay:.16s}.card:nth-child(4){animation-delay:.24s}
+@keyframes rise{from{transform:translateY(30px) scale(.96);opacity:.4}to{transform:none;opacity:1}}
+.card .thumb{aspect-ratio:5/3;max-width:100%;display:block;border-bottom:3px solid #fff}
+.card .thumb svg{width:100%;height:100%;display:block}
+.card .meta{padding:14px 18px 18px;display:flex;flex-direction:column;gap:4px}
+.tag{align-self:flex-start;font-size:12px;letter-spacing:.08em;border-radius:999px;padding:2px 10px;color:#fff;font-weight:700}
+.card h3{margin:4px 0 0;font-family:var(--font-poem);font-size:26px;line-height:1.3}
+.card .who{color:var(--ink-soft);font-size:14px}
+.card .stars{display:flex;gap:2px;margin-top:4px}
+.card .stars svg{width:22px;height:22px}
+.coming{margin-top:26px;background:rgba(255,255,255,.7);border:2px dashed #c7d3ea;border-radius:20px;padding:14px 18px;color:var(--ink-soft);font-size:14px}
+
+/* 课程页 */
+.lesson-head{display:flex;align-items:center;gap:12px;padding-block:6px 14px;flex-wrap:wrap}
+.back{background:#fff;border:0;border-radius:999px;padding:8px 16px;font-weight:700;box-shadow:var(--shadow);transition:transform .2s}
+.back:hover{transform:translateX(-3px)}
+.lesson-head h2{margin:0;font-family:var(--font-poem);font-size:clamp(24px,5vw,34px);line-height:1.2}
+.lesson-head .who{color:var(--ink-soft)}
+.steps{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none}
+.steps::-webkit-scrollbar{display:none}
+.step{flex:none;border:0;background:#fff;border-radius:999px;padding:8px 16px;font-weight:700;box-shadow:var(--shadow);display:flex;gap:6px;align-items:center;transition:transform .2s,background .2s}
+.step i{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--line)}
+.step.on{background:var(--ink);color:#fff;transform:translateY(-2px)}
+.step.on i{background:var(--sun);color:var(--ink)}
+.step.done i{background:var(--leaf);color:#fff}
+.panel{background:var(--paper);border-radius:28px;padding:22px;box-shadow:0 10px 0 rgba(42,55,86,.08),0 20px 40px rgba(42,55,86,.08);border:3px solid #fff;animation:slidein .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes slidein{from{transform:translateX(40px);opacity:.3}to{transform:none;opacity:1}}
+.panel h3{font-family:var(--font-round);font-size:22px;margin:0 0 4px}
+.panel .hint{color:var(--ink-soft);margin:0 0 16px;font-size:14px}
+.scene-big{border-radius:22px;overflow:hidden;aspect-ratio:5/3;max-width:100%;border:3px solid #fff;box-shadow:0 6px 0 rgba(42,55,86,.10)}
+.scene-big svg{width:100%;height:100%;display:block}
+.two{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;align-items:start}
+.two>*{min-width:0}
+.author{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.avatar{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-family:var(--font-poem);font-size:30px;color:#fff;flex:none;box-shadow:inset 0 -4px 0 rgba(0,0,0,.12)}
+.author b{font-size:18px;display:block;line-height:1.3}
+.author span{color:var(--ink-soft);font-size:14px}
+.story{background:#fff;border-radius:18px;padding:14px 16px;border:2px solid var(--line);position:relative}
+.story p{margin:0}
+.btn{border:0;border-radius:16px;padding:10px 18px;font-weight:800;font-size:15px;display:inline-flex;align-items:center;gap:8px;box-shadow:0 5px 0 rgba(0,0,0,.18);transition:transform .15s,box-shadow .15s;color:#fff;background:var(--berry)}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.btn.sun{background:var(--sun);color:var(--ink)}
+.btn.leaf{background:var(--leaf)}
+.btn.ghost{background:#fff;color:var(--ink);box-shadow:0 5px 0 var(--line)}
+.btn.small{padding:7px 13px;font-size:14px;border-radius:13px}
+.btn.on{background:var(--ink);color:#fff}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.next-row{display:flex;justify-content:flex-end;margin-top:20px}
+
+/* 读一读：田字格 */
+.poem{display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px 0 6px}
+.poem .ttl{font-family:var(--font-poem);font-size:28px}
+.poem .ttl small{display:block;text-align:center;font-size:16px;color:var(--ink-soft)}
+.line{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:6px 10px;border-radius:18px;transition:background .3s}
+.line.reading{background:#fff3c4;box-shadow:0 0 0 3px var(--sun) inset}
+.char{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:0}
+.char .py{font-size:13px;color:var(--berry-deep);height:20px;line-height:20px;font-family:var(--font-ui);transition:opacity .25s}
+.hide-py .char .py{opacity:0}
+.char .box{
+  width:clamp(36px,9vw,52px);height:clamp(36px,9vw,52px);display:grid;place-items:center;
+  font-family:var(--font-poem);font-size:clamp(24px,6vw,36px);color:var(--ink);
+  border:2px solid #f2b7c4;border-radius:6px;position:relative;background:#fff;
+  background-image:linear-gradient(#fbe0e6,#fbe0e6),linear-gradient(#fbe0e6,#fbe0e6);
+  background-size:100% 1px,1px 100%;background-position:center;background-repeat:no-repeat;
+  transition:transform .25s cubic-bezier(.34,1.56,.64,1),background-color .2s;
+}
+.char:hover .box{transform:translateY(-4px)}
+.char.ping .box{animation:ping .6s}
+@keyframes ping{30%{transform:scale(1.28) rotate(-6deg);background-color:#fff3c4}70%{transform:scale(.95)}}
+.punct{font-family:var(--font-poem);font-size:clamp(20px,5vw,28px);align-self:flex-end;padding:0 1px 4px;color:var(--ink-soft)}
+.pause{align-self:flex-end;color:var(--violet);font-weight:900;font-size:22px;padding-bottom:6px;display:none}
+.show-pause .pause{display:block;animation:pop .4s}
+
+/* 认一认：翻转卡 */
+.flips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.flip{perspective:900px;height:170px;border:0;background:none;padding:0}
+.flip .in{position:relative;width:100%;height:100%;transition:transform .7s cubic-bezier(.34,1.4,.64,1);transform-style:preserve-3d}
+.flip.open .in{transform:rotateY(180deg)}
+.flip .f,.flip .b{position:absolute;inset:0;border-radius:20px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;box-shadow:0 6px 0 rgba(42,55,86,.12)}
+.flip .f{background:#fff;border:3px solid var(--line)}
+.flip .f .w{font-family:var(--font-poem);font-size:40px;line-height:1.1}
+.flip .f .p{color:var(--berry-deep);font-size:14px}
+.flip .f .tap{font-size:12px;color:var(--ink-soft);margin-top:6px}
+.flip .b{transform:rotateY(180deg);color:#fff;text-align:center;gap:6px;font-size:15px;line-height:1.5}
+.flip .b b{font-size:18px}
+.flip .b em{font-style:normal;font-size:13px;opacity:.9;font-family:var(--font-poem)}
+
+/* 想一想：画卷 */
+.scrolls{display:flex;flex-direction:column;gap:12px}
+.scroll{border:0;text-align:left;background:#fff;border-radius:18px;padding:12px 16px;border:2px solid var(--line);display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;transition:border-color .2s,transform .2s}
+.scroll:hover{transform:translateX(4px);border-color:var(--sun)}
+.scroll .n{grid-row:span 2;width:34px;height:34px;border-radius:50%;background:var(--sun);display:grid;place-items:center;font-weight:900}
+.scroll .o{font-family:var(--font-poem);font-size:22px}
+.scroll .t{color:var(--ink-soft);font-size:15px;max-height:0;overflow:hidden;opacity:0;transition:max-height .6s ease,opacity .5s}
+.scroll.open .t{max-height:120px;opacity:1}
+.scroll.open{border-color:var(--leaf);background:#f2fbf5}
+.feel{margin-top:18px;background:linear-gradient(135deg,#fff3c4,#ffe0e8);border-radius:20px;padding:16px 18px;display:flex;gap:14px;align-items:center}
+.feel svg{width:64px;height:64px;flex:none;animation:bob 2.4s ease-in-out infinite}
+.feel p{margin:0}
+
+/* 玩一玩 */
+.quiz-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.progress{flex:1;min-width:140px;height:14px;border-radius:999px;background:var(--line);overflow:hidden}
+.progress b{display:block;height:100%;background:linear-gradient(90deg,var(--leaf),var(--sun));border-radius:999px;transition:width .5s cubic-bezier(.34,1.56,.64,1)}
+.q{font-size:19px;font-weight:700;margin:4px 0 14px;line-height:1.6}
+.q .quote{font-family:var(--font-poem);font-size:21px;color:var(--berry-deep)}
+.opts{display:grid;gap:10px}
+.opt{border:0;text-align:left;background:#fff;border:3px solid var(--line);border-radius:16px;padding:12px 16px;font-size:16px;font-weight:600;transition:transform .15s,border-color .2s,background .2s;display:flex;gap:10px;align-items:center}
+.opt i{font-style:normal;width:28px;height:28px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-weight:900;flex:none}
+.opt:hover{border-color:var(--sky-deep);transform:translateX(4px)}
+.opt.right{border-color:var(--leaf);background:#e9f9ef;animation:pop .45s}
+.opt.right i{background:var(--leaf);color:#fff}
+.opt.wrong{border-color:var(--berry);background:#ffeef2;animation:shake .45s}
+.opt.wrong i{background:var(--berry);color:#fff}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.feedback{min-height:28px;margin-top:12px;font-weight:700}
+.feedback.ok{color:var(--leaf-deep)}.feedback.no{color:var(--berry-deep)}
+.sort-target{display:flex;flex-direction:column;gap:8px;min-height:60px;background:#f4f7fd;border:2px dashed #c7d3ea;border-radius:18px;padding:10px;margin-bottom:12px}
+.sort-target .placed{font-family:var(--font-poem);font-size:20px;background:#e9f9ef;border-radius:12px;padding:6px 12px;animation:pop .4s}
+.sort-target .empty{color:var(--ink-soft);font-size:14px;text-align:center;padding:8px}
+.sort-pool{display:flex;flex-wrap:wrap;gap:10px}
+.chip{border:0;background:#fff;border:3px solid var(--line);border-radius:14px;padding:8px 14px;font-family:var(--font-poem);font-size:20px;transition:transform .15s}
+.chip:hover{transform:translateY(-3px);border-color:var(--sun)}
+.chip.wrong{animation:shake .45s;border-color:var(--berry)}
+
+/* 奖励弹窗 */
+.modal{position:fixed;inset:0;background:rgba(42,55,86,.45);display:grid;place-items:center;z-index:50;padding:20px;animation:fade .3s}
+@keyframes fade{from{opacity:0}}
+.modal .box{background:var(--paper);border-radius:30px;padding:26px 24px;max-width:380px;width:100%;text-align:center;animation:bounceIn .7s cubic-bezier(.34,1.56,.64,1);border:4px solid #fff}
+@keyframes bounceIn{0%{transform:scale(.4) rotate(-8deg)}100%{transform:none}}
+.modal h3{font-family:var(--font-round);font-size:26px;margin:6px 0}
+.big-stars{display:flex;justify-content:center;gap:6px;margin:8px 0}
+.big-stars svg{width:58px;height:58px;animation:starIn .6s cubic-bezier(.34,1.56,.64,1) both}
+.big-stars svg:nth-child(2){animation-delay:.25s;transform:translateY(-10px)}
+.big-stars svg:nth-child(3){animation-delay:.5s}
+@keyframes starIn{0%{transform:scale(0) rotate(-180deg)}100%{transform:scale(1)}}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;z-index:70;font-size:14px;animation:fade .3s;max-width:90vw;text-align:center}
+
+/* SVG 场景动画 */
+.a-cloud{animation:svgdrift 14s linear infinite}
+.a-cloud.slow{animation-duration:22s}
+@keyframes svgdrift{from{transform:translateX(-120px)}to{transform:translateX(460px)}}
+.a-draw{stroke-dasharray:600;stroke-dashoffset:600;animation:draw 3.5s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.a-note{animation:note 4s ease-in infinite;opacity:0}
+.a-note.d2{animation-delay:1.3s}.a-note.d3{animation-delay:2.6s}
+@keyframes note{0%{transform:translate(0,0);opacity:0}15%{opacity:1}100%{transform:translate(30px,-70px);opacity:0}}
+.a-pulse{animation:pulse 3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{50%{transform:scale(1.12)}}
+.a-spin{animation:spin 18s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+.a-boat{animation:boat 11s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes boat{0%{transform:translate(0,0) scale(1);opacity:1}80%{transform:translate(200px,-36px) scale(.18);opacity:.9}90%{transform:translate(210px,-38px) scale(.1);opacity:0}100%{transform:translate(0,0) scale(1);opacity:0}}
+.a-wave{animation:wave 3s ease-in-out infinite}
+@keyframes wave{50%{transform:translateX(-14px)}}
+.a-fall{animation:fall 7s linear infinite}
+@keyframes fall{0%{transform:translate(0,-20px) rotate(0)}100%{transform:translate(-40px,260px) rotate(360deg)}}
+.a-sway{animation:sway 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:top center}
+@keyframes sway{50%{transform:rotate(6deg)}}
+.a-grass{animation:grass 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:bottom center}
+@keyframes grass{50%{transform:rotate(-10deg)}}
+.a-sew{animation:sew 1.4s ease-in-out infinite}
+@keyframes sew{50%{transform:translate(-14px,-16px)}}
+.a-tail{animation:tail 4s ease-in-out infinite;transform-box:fill-box;transform-origin:bottom center}
+@keyframes tail{0%,100%{transform:scale(.55)}40%,70%{transform:scale(1)}}
+.a-bubble{animation:bubble 6s ease-in-out infinite;transform-box:fill-box;transform-origin:left bottom}
+@keyframes bubble{0%,20%{transform:scale(0);opacity:0}30%,85%{transform:scale(1);opacity:1}100%{transform:scale(0);opacity:0}}
+.a-blink{animation:blink 4s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+
+.a-twinkle{animation:twinkle 2.4s ease-in-out infinite}
+@keyframes twinkle{50%{opacity:.25}}
+.a-rain{animation:rain .9s linear infinite}
+@keyframes rain{from{transform:translate(0,-40px)}to{transform:translate(-14px,60px)}}
+.a-flicker{animation:flicker .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:bottom center}
+@keyframes flicker{to{transform:scale(1.08,1.18) skewX(3deg)}}
+.a-smoke{animation:smoke 3s ease-out infinite}
+@keyframes smoke{0%{transform:translateY(6px);opacity:0}30%{opacity:.8}100%{transform:translate(10px,-30px);opacity:0}}
+.a-fly{animation:fly 12s linear infinite}
+@keyframes fly{0%{transform:translate(-40px,0)}50%{transform:translate(200px,-14px)}100%{transform:translate(440px,0)}}
+.a-flap{animation:flap .35s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:right bottom}
+@keyframes flap{to{transform:rotate(30deg) scaleY(.6)}}
+.a-rock{animation:rock 3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes rock{50%{transform:translateY(-4px) rotate(-3deg)}}
+.a-toss{animation:toss 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes toss{25%{transform:translateY(-14px) rotate(-10deg)}75%{transform:translateY(8px) rotate(8deg)}}
+.a-gallop{animation:gallop .6s ease-in-out infinite}
+@keyframes gallop{50%{transform:translate(150px,132px) rotate(-3deg)}}
+.a-hammer{animation:hammer 1s ease-in infinite}
+@keyframes hammer{0%,100%{transform:rotate(-30deg)}40%{transform:rotate(10deg)}}
+.a-bamboo{animation:bamboo 3s ease-in-out infinite}
+@keyframes bamboo{50%{transform:rotate(4deg)}}
+.a-wind{animation:wind 2.4s linear infinite}
+@keyframes wind{from{transform:translateX(-60px);opacity:0}30%{opacity:.8}to{transform:translateX(120px);opacity:0}}
+.a-pop{animation:popin 4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes popin{0%{transform:scale(0)}10%{transform:scale(1.3)}15%,100%{transform:scale(1)}}
+.a-sunrise{animation:sunrise 6s ease-in-out infinite alternate}
+@keyframes sunrise{from{transform:translate(-110px,60px)}to{transform:translate(0,-10px)}}
+.a-walk{animation:walk 9s linear infinite}
+@keyframes walk{from{transform:translateX(60px)}to{transform:translateX(-80px)}}
+.a-flow{animation:flow 2s linear infinite}
+@keyframes flow{from{transform:translateX(0);opacity:0}30%{opacity:1}to{transform:translateX(-120px);opacity:0}}
+.a-unroll{animation:unroll 1.2s cubic-bezier(.34,1.3,.64,1) both}
+@keyframes unroll{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.a-ink{animation:ink .8s ease-out both}
+@keyframes ink{from{opacity:0}to{opacity:1}}
+.a-grow{animation:grow 3s ease-in-out infinite;transform-box:fill-box;transform-origin:left bottom}
+@keyframes grow{0%,100%{transform:scale(.85)}50%{transform:scale(1.08)}}
+.a-dance{animation:dance 1.6s ease-in-out infinite}
+@keyframes dance{0%,100%{transform:rotate(-6deg) translateY(0)}50%{transform:rotate(6deg) translateY(-8px)}}
+.a-lid{animation:lid .5s ease-in-out infinite alternate}
+@keyframes lid{to{transform:translateY(-3px)}}
+.a-burst{animation:burst 2.6s ease-out infinite}
+@keyframes burst{0%{transform:scale(.1);opacity:0}15%{opacity:1}70%{transform:scale(1.2);opacity:1}100%{transform:scale(1.4);opacity:0}}
+.a-lantern{animation:lantern 2.8s ease-in-out infinite}
+@keyframes lantern{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+/* 春节时间轴 */
+.tl-wrap{margin-top:22px;background:#fff6f0;border:2px solid #ffd9d2;border-radius:22px;padding:16px}
+.tl-wrap h4{margin:0 0 4px;font-family:var(--font-round);font-size:19px}
+.tl-wrap .hint{margin-bottom:12px}
+.tl-legend{display:flex;gap:12px;font-size:13px;color:var(--ink-soft);margin-bottom:10px;flex-wrap:wrap}
+.tl-legend b{display:inline-block;padding:0 8px;border-radius:999px;color:#fff;font-size:12px;margin-right:4px}
+.tl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;position:relative}
+.tl-node{border:0;text-align:left;background:#fff;border-radius:16px;padding:10px 12px;border:3px solid var(--line);display:flex;flex-direction:column;gap:2px;animation:rise .6s cubic-bezier(.34,1.56,.64,1) both;transition:transform .2s,border-color .2s;position:relative;min-width:0}
+.tl-node:hover{transform:translateY(-4px)}
+.tl-node .d{font-family:var(--font-poem);font-size:20px;font-weight:700}
+.tl-node .badge{position:absolute;top:8px;right:8px;font-size:12px;font-weight:800;border-radius:999px;padding:0 8px;color:#fff}
+.tl-node .act{font-size:14px;color:var(--ink-soft);max-height:0;opacity:0;overflow:hidden;transition:max-height .5s,opacity .4s}
+.tl-node.open .act{max-height:80px;opacity:1}
+.tl-node.xiang{border-color:#ffb3bd}
+.tl-node.xiang .badge,.tl-legend .x{background:#e2364f}
+.tl-node.lue .badge,.tl-legend .l{background:#9aa5b8}
+.tl-node.lue .d{font-size:17px;color:var(--ink-soft)}
+.tl-node.open{background:#fff3c4}
+@media (max-width:640px){.tl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.shelf{display:flex;flex-direction:column;gap:12px;margin-top:28px}
+.shelf:first-of-type{margin-top:0}
+.shelf-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.shelf-head h2{margin:0;font-family:var(--font-round);font-size:20px;display:flex;align-items:center;gap:10px}
+.shelf-head h2::before{content:"";width:12px;height:26px;border-radius:6px;background:var(--dot,var(--sun))}
+.shelf-head span{font-size:13px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.grid.small{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
+.grid.small .card h3{font-size:21px}
+.grid.small .card .meta{padding:12px 14px 14px}
+.jump{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 18px}
+.jump a{background:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;color:var(--ink);text-decoration:none;box-shadow:var(--shadow);transition:transform .2s}
+.jump a:hover{transform:translateY(-2px)}
+@media (max-width:640px){
+  .grid,.grid.small{grid-template-columns:1fr}
+  .two{grid-template-columns:1fr}
+  .hero{grid-template-columns:1fr}
+  .hero-mascot{display:none}
+  .panel{padding:16px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .a-draw{stroke-dashoffset:0}
+}
+</style>
+
+<div class="sky-deco" aria-hidden="true">
+  <div class="cloud" style="top:8%;width:120px;height:36px;animation-duration:70s;animation-delay:-20s"></div>
+  <div class="cloud" style="top:30%;width:80px;height:24px;animation-duration:90s;animation-delay:-60s;opacity:.6"></div>
+  <div class="cloud" style="top:62%;width:140px;height:40px;animation-duration:110s;animation-delay:-35s;opacity:.5"></div>
+</div>
+
+<div class="wrap">
+  <header class="topbar">
+    <button class="brand" id="homeBtn" aria-label="回到首页">
+      <span class="mascot" id="topMascot"></span>
+      <b>小墨点语文乐园</b>
+    </button>
+    <div class="star-pill" id="starPill" aria-live="polite"></div>
+  </header>
+  <main id="app"></main>
+</div>
+<canvas id="confetti"></canvas>
+
+<script>
+/* ========== 课程内容（来自电脑里的教研资料：杨氏之子课件大纲、凉州词/黄鹤楼逐字稿、游子吟讲解稿） ========== */
+const LESSONS = [
+  {
+    id:"yangshi", title:"杨氏之子", author:"《世说新语》", dynasty:"南朝宋 · 刘义庆 编", tag:"五年级下 · 文言文", color:"#4cbf7a",
+    avatarChar:"杨", type:"文言文",
+    story:"这个故事选自南朝刘义庆编的《世说新语》，书里记下了许多聪明人说的妙语。梁国有个姓杨的九岁孩子，非常聪明。一天，客人孔君平来他家做客，指着盘子里的杨梅跟他开了个玩笑。小朋友会怎么接话呢？",
+    lines:[
+      ["梁国/杨氏子/九岁，甚/聪惠。","liáng guó yáng shì zǐ jiǔ suì shèn cōng huì"],
+      ["孔君平/诣/其父，父/不在，乃/呼儿出。","kǒng jūn píng yì qí fù fù bú zài nǎi hū ér chū"],
+      ["为/设果，果/有杨梅。","wèi shè guǒ guǒ yǒu yáng méi"],
+      ["孔/指以示儿/曰：“此/是/君家果。”","kǒng zhǐ yǐ shì ér yuē cǐ shì jūn jiā guǒ"],
+      ["儿/应声/答曰：“未闻/孔雀/是/夫子家禽。”","ér yìng shēng dá yuē wèi wén kǒng què shì fū zǐ jiā qín"]
+    ],
+    trans:[
+      "梁国姓杨人家的儿子九岁，非常聪明。",
+      "孔君平来拜访他的父亲，父亲不在家，于是就把孩子叫了出来。",
+      "孩子给孔君平端来水果，水果里有杨梅。",
+      "孔君平指着杨梅给孩子看，说：“这是你家的水果。”",
+      "孩子马上回答说：“我可没听说孔雀是您家的鸟。”"
+    ],
+    words:[
+      {w:"甚",p:"shèn",m:"很、非常",e:"甚聪惠"},
+      {w:"惠",p:"huì",m:"同“慧”，聪明",e:"甚聪惠"},
+      {w:"诣",p:"yì",m:"拜访",e:"孔君平诣其父"},
+      {w:"乃",p:"nǎi",m:"于是、就",e:"乃呼儿出"},
+      {w:"示",p:"shì",m:"给……看",e:"孔指以示儿曰"},
+      {w:"曰",p:"yuē",m:"说",e:"儿应声答曰"},
+      {w:"未闻",p:"wèi wén",m:"没有听说",e:"未闻孔雀是夫子家禽"},
+      {w:"夫子",p:"fū zǐ",m:"对男子的尊称，这里指孔君平",e:"是夫子家禽"}
+    ],
+    feel:"孔君平用“杨梅”的“杨”逗孩子的姓；孩子马上用“孔雀”的“孔”对上客人的姓，还用“未闻”这种委婉说法，既机智又有礼貌。这就是语言的智慧！",
+    quiz:[
+      {q:"“甚聪惠”的“惠”和哪个字意思一样？",o:["慧（智慧的慧）","会（开会的会）","汇（汇合的汇）"],a:0,h:"“惠”同“慧”，就是聪明。"},
+      {q:"“孔君平<span class='quote'>诣</span>其父”中，“诣”是什么意思？",o:["指着","拜访","告诉"],a:1,h:"“诣”是拜访，孔君平是来拜访孩子父亲的。"},
+      {q:"孔君平说“此是君家果”，他是在拿什么开玩笑？",o:["杨梅很酸","杨梅的“杨”和孩子姓“杨”一样","杨梅是他送来的"],a:1,h:"他把“杨梅”的“杨”和孩子的姓连在一起逗他。"},
+      {q:"孩子的回答妙在哪里？",o:["大声反驳客人","用“孔雀”的“孔”对客人的姓，委婉又礼貌","假装没听见"],a:1,h:"以姓对姓，“未闻”说得很委婉。"}
+    ]
+  },
+  {
+    id:"liangzhou", title:"凉州词", author:"王之涣", dynasty:"唐", tag:"五年级下 · 古诗二首", color:"#f2a516",
+    avatarChar:"王", type:"边塞诗",
+    story:"王之涣是唐朝诗人，年轻时喜欢游历大江南北。他来到西北边塞，看见黄河奔向天边，一座孤零零的城守在高山之间，又听见守边将士吹起思念家乡的笛声，就写下了这首诗。你会背的“欲穷千里目，更上一层楼”，也是他写的哦！",
+    lines:[
+      ["黄河/远上/白云间，","huáng hé yuǎn shàng bái yún jiān"],
+      ["一片/孤城/万仞山。","yí piàn gū chéng wàn rèn shān"],
+      ["羌笛/何须/怨杨柳，","qiāng dí hé xū yuàn yáng liǔ"],
+      ["春风/不度/玉门关。","chūn fēng bú dù yù mén guān"]
+    ],
+    trans:[
+      "黄河远远地向上奔流，好像一直流进了白云里。",
+      "一座孤零零的城，立在万仞高山之间。",
+      "羌笛何必吹起那首哀怨的《折杨柳》呢？",
+      "春风本来就吹不过玉门关啊。"
+    ],
+    words:[
+      {w:"孤城",p:"gū chéng",m:"孤零零的一座城",e:"一片孤城万仞山"},
+      {w:"仞",p:"rèn",m:"古代长度单位，一仞约七八尺",e:"万仞山"},
+      {w:"羌笛",p:"qiāng dí",m:"古代羌族的一种乐器",e:"羌笛何须怨杨柳"},
+      {w:"何须",p:"hé xū",m:"何必",e:"羌笛何须怨杨柳"},
+      {w:"杨柳",p:"yáng liǔ",m:"指笛曲《折杨柳》，古人常用它表达离别思乡",e:"怨杨柳"},
+      {w:"度",p:"dù",m:"吹过",e:"春风不度玉门关"},
+      {w:"玉门关",p:"yù mén guān",m:"古代关名，在今甘肃敦煌西北",e:"春风不度玉门关"}
+    ],
+    feel:"诗人先写黄河、白云、高山的壮阔，再写孤城和笛声的荒凉，写出了守边将士的思乡之情，也藏着对他们的敬意。这是一首有名的边塞诗。",
+    quiz:[
+      {q:"“一片孤城万<span class='quote'>仞</span>山”中，“仞”是什么？",o:["古代长度单位","一种小山","城墙"],a:0,h:"仞是古代长度单位，“万仞”形容山特别高。"},
+      {q:"“羌笛何须怨<span class='quote'>杨柳</span>”里的“杨柳”指什么？",o:["路边的杨柳树","笛曲《折杨柳》","春天"],a:1,h:"这里指笛子吹的曲子《折杨柳》。"},
+      {q:"“春风不<span class='quote'>度</span>玉门关”的“度”是什么意思？",o:["温度","吹过","度过一天"],a:1,h:"“度”是吹过，春风吹不过玉门关。"},
+      {q:"《凉州词》属于哪一类诗？",o:["送别诗","田园诗","边塞诗"],a:2,h:"写边疆和守边将士的诗，叫边塞诗。"}
+    ]
+  },
+  {
+    id:"huanghelou", title:"黄鹤楼送孟浩然之广陵", author:"李白", dynasty:"唐", tag:"五年级下 · 古诗二首", color:"#7cc6f2",
+    avatarChar:"李", type:"送别诗",
+    story:"李白很敬重比他大十几岁的好朋友孟浩然。一个繁花似锦的春天，孟浩然要从黄鹤楼出发，坐船去扬州（古时候叫广陵）。李白在江边送别，一直望着小船越走越远，直到消失在天边，于是写下了这首诗。",
+    lines:[
+      ["故人/西辞/黄鹤楼，","gù rén xī cí huáng hè lóu"],
+      ["烟花/三月/下扬州。","yān huā sān yuè xià yáng zhōu"],
+      ["孤帆/远影/碧空尽，","gū fān yuǎn yǐng bì kōng jìn"],
+      ["唯见/长江/天际流。","wéi jiàn cháng jiāng tiān jì liú"]
+    ],
+    trans:[
+      "老朋友在西边的黄鹤楼和我告别，",
+      "在柳絮如烟、繁花似锦的三月，坐船去扬州。",
+      "孤零零的船帆越走越远，渐渐消失在碧蓝的天边，",
+      "只看见滚滚长江向天边流去。"
+    ],
+    words:[
+      {w:"之",p:"zhī",m:"到、往",e:"送孟浩然之广陵"},
+      {w:"广陵",p:"guǎng líng",m:"就是扬州",e:"之广陵"},
+      {w:"故人",p:"gù rén",m:"老朋友，这里指孟浩然",e:"故人西辞黄鹤楼"},
+      {w:"西辞",p:"xī cí",m:"在西边告别（黄鹤楼在扬州的西边）",e:"故人西辞黄鹤楼"},
+      {w:"烟花",p:"yān huā",m:"柳絮如烟、繁花似锦的春景",e:"烟花三月下扬州"},
+      {w:"碧空尽",p:"bì kōng jìn",m:"消失在碧蓝的天边",e:"孤帆远影碧空尽"},
+      {w:"唯",p:"wéi",m:"只",e:"唯见长江天际流"},
+      {w:"天际",p:"tiān jì",m:"天边",e:"唯见长江天际流"}
+    ],
+    feel:"整首诗没有一个“舍不得”，可是李白一直望着孤帆，望到它消失在天边，还站着看江水——不舍全藏在景色里。这种写法叫“借景抒情”。",
+    quiz:[
+      {q:"题目“送孟浩然<span class='quote'>之</span>广陵”中，“之”是什么意思？",o:["的","到、往","他"],a:1,h:"“之”在这里是“到、往”，送孟浩然到广陵去。"},
+      {q:"诗里的“故人”指的是谁？",o:["孟浩然","李白","古代的人"],a:0,h:"“故人”是老朋友，指要远行的孟浩然。"},
+      {q:"“烟花三月”写的是什么？",o:["放烟花","下雨天","柳絮如烟、繁花似锦的春天"],a:2,h:"古诗里的“烟花”是春天美丽的景色。"},
+      {q:"“孤帆远影碧空尽”表现了诗人什么心情？",o:["着急回家","一直目送朋友，依依不舍","看风景很开心"],a:1,h:"一直看到船帆消失，说明心里很舍不得。"}
+    ]
+  },
+  {
+    id:"youziyin", title:"游子吟", author:"孟郊", dynasty:"唐", tag:"必背古诗", color:"#ff6b8a",
+    avatarChar:"孟", type:"抒情诗",
+    story:"孟郊是唐朝诗人，小时候家里很穷，是母亲辛辛苦苦把他养大、供他读书。后来他离家远行，常常想起母亲在灯下为他缝衣服的样子。五十岁时他终于做了官，把母亲接来一起住，写下了这首赞美母爱的诗。“吟”是古诗的一种体裁，读的时候要轻柔、深情。",
+    lines:[
+      ["慈母/手中线，","cí mǔ shǒu zhōng xiàn"],
+      ["游子/身上衣。","yóu zǐ shēn shàng yī"],
+      ["临行/密密缝，","lín xíng mì mì féng"],
+      ["意恐/迟迟归。","yì kǒng chí chí guī"],
+      ["谁言/寸草心，","shuí yán cùn cǎo xīn"],
+      ["报得/三春晖。","bào dé sān chūn huī"]
+    ],
+    trans:[
+      "慈祥的母亲手里拿着针线，",
+      "为即将远行的孩子缝制衣服。",
+      "临走前一针一针缝得密密实实，",
+      "是担心孩子很久很久才能回家。",
+      "谁说像小草那样微小的孝心，",
+      "能报答得了春天阳光一样的母爱呢？"
+    ],
+    words:[
+      {w:"慈",p:"cí",m:"慈祥、慈爱。下面是“心”，别少写一点",e:"慈母手中线"},
+      {w:"游子",p:"yóu zǐ",m:"离开家乡、出门远行的人",e:"游子身上衣"},
+      {w:"临行",p:"lín xíng",m:"临出发的时候",e:"临行密密缝"},
+      {w:"缝",p:"féng",m:"用针线连缀，读第二声",e:"临行密密缝"},
+      {w:"意恐",p:"yì kǒng",m:"担心",e:"意恐迟迟归"},
+      {w:"寸草心",p:"cùn cǎo xīn",m:"小草的嫩心，比喻子女的孝心",e:"谁言寸草心"},
+      {w:"三春晖",p:"sān chūn huī",m:"春天的阳光，比喻母爱。“晖”是日字旁",e:"报得三春晖"}
+    ],
+    feel:"一根“线”、一件“衣”，把母亲和孩子紧紧连在一起。最后两句用反问告诉我们：母爱像春天的阳光，儿女怎么也报答不完。今天回家，对妈妈说一句“您辛苦了”吧！",
+    quiz:[
+      {q:"“<span class='quote'>游子</span>身上衣”中，“游子”是指？",o:["爱游泳的孩子","离家远行的人","来玩的游客"],a:1,h:"“游子”是离开家乡、出门在外的人。"},
+      {q:"母亲为什么要“密密缝”？",o:["布料太薄了","担心孩子迟迟不能回来","她喜欢缝衣服"],a:1,h:"“意恐迟迟归”——怕孩子很久才回家，衣服要结实。"},
+      {q:"“寸草心”比喻什么？",o:["子女的孝心","一小片草地","小草的根"],a:0,h:"小草的嫩心，比喻子女报答母亲的心意。"},
+      {q:"“三春晖”比喻什么？",o:["三个春天","晚霞","像春天阳光一样的母爱"],a:2,h:"春天的阳光温暖万物，就像母爱。"}
+    ]
+  }
+];
+/* ========== 六年级下册古诗文（来自“奇奇六下古诗文”文件夹：课本注释截图 + 古诗三首网课课件） ========== */
+const G3="六年级下 · 第一单元 民风民俗", G10="六年级下 · 第10课 古诗三首", G14="六年级下 · 第14课 文言文二则", GS="六年级下 · 古诗词诵读";
+const MORE=[
+  {id:"chunjie",group:G3,title:"北京的春节",author:"老舍",dynasty:"现代",tag:"六下 · 第2课 · 散文",color:"#e2364f",avatarChar:"老",type:"散文",
+   story:"老舍是“人民艺术家”，写过《骆驼祥子》《茶馆》，他的文章有浓浓的“京味儿”。这篇课文带我们回到八九十年前的老北京：从腊八开始，一直热闹到正月十九。老舍按时间顺序来写，重要的日子写得详细，次要的日子一笔带过，这叫“详略得当”。",
+   lines:[
+     ["这不是粥，而是/小型的/农业产品/展览会。","zhè bú shì zhōu ér shì xiǎo xíng de nóng yè chǎn pǐn zhǎn lǎn huì"],
+     ["孩子们/准备过年，第一件事/是买杂拌儿。","hái zi men zhǔn bèi guò nián dì yī jiàn shì shì mǎi zá bàn r"],
+     ["腊月二十三/过小年，差不多/就是过春节的“彩排”。","là yuè èr shí sān guò xiǎo nián chà bu duō jiù shì guò chūn jié de cǎi pái"],
+     ["过了二十三，大家/就更忙了，春节/眨眼/就到了啊。","guò le èr shí sān dà jiā jiù gèng máng le chūn jié zhǎ yǎn jiù dào le a"],
+     ["除夕/真热闹。家家/赶做年菜，到处是/酒肉的香味。","chú xī zhēn rè nao jiā jiā gǎn zuò nián cài dào chù shì jiǔ ròu de xiāng wèi"],
+     ["元宵（或汤圆）/上市，春节的/又一个高潮/到了。","yuán xiāo huò tāng yuán shàng shì chūn jié de yòu yí gè gāo cháo dào le"],
+     ["一眨眼，到了/残灯末庙，学生/该去上学，大人/又去照常做事，春节/在正月十九/结束了。","yì zhǎ yǎn dào le cán dēng mò miào xué sheng gāi qù shàng xué dà rén yòu qù zhào cháng zuò shì chūn jié zài zhēng yuè shí jiǔ jié shù le"]
+   ],
+   trans:[
+     "【腊八 · 详写】把腊八粥比作“农业产品展览会”，一下子写出粥里的米、豆、干果又多又全。这是比喻。",
+     "【腊八以后 · 略写】买杂拌儿是“第一件事”，第二件是买爆竹，第三件才是买玩意儿，写出孩子们盼过年的急切。杂拌儿就是各种干果和蜜饯掺和成的。",
+     "【腊月二十三 · 详写】把小年比作“彩排”，说明它是正式过年前的一次预演。",
+     "【小年以后 · 略写】一个“更”字和一个“眨眼”，写出越来越忙、春节越来越近的气氛。",
+     "【除夕 · 详写】“除夕真热闹”是总起句，后面围绕“热闹”，从看到的、闻到的各方面来写。",
+     "【元宵节 · 详写】“又一个高潮”说明元宵节把春节推向了最热闹的时候。花灯是这一段的重点。",
+     "【正月十九 · 略写】“一眨眼”写出春节过得飞快，学生上学、大人做事，生活又回到了平常。"
+   ],
+   timeline:[["腊八","熬腊八粥、泡腊八蒜",1],["腊八以后","孩子们准备过年，家家买年货",0],["腊月二十三","过小年、祭灶、吃糖瓜",1],["小年以后","大扫除，备足年菜",0],["除夕","贴春联、吃团圆饭、守岁",1],["正月初一","拜年、逛庙会",1],["元宵节","观花灯、放鞭炮、吃元宵",1],["正月十九","春节结束，学生上学",0]],
+   words:[{w:"腊八粥",p:"là bā zhōu",m:"腊月初八用各种米、豆、干果熬的粥。“粥”两边的弓要写窄",e:"熬腊八粥"},{w:"杂拌儿",p:"zá bànr",m:"各种干果、蜜饯掺在一起",e:"买杂拌儿"},{w:"掺和",p:"chān huo",m:"把不同的东西混在一起",e:"与蜜饯掺和成的"},{w:"分外",p:"fèn wài",m:"格外，特别。“分”读 fèn",e:"过得分外热闹"},{w:"蜜供",p:"mì gòng",m:"一种用蜜做的供品点心。“供”读 gòng",e:"卖蜜供的"},{w:"零七八碎儿",p:"líng qī bā suìr",m:"零零碎碎的小东西，带“京味儿”的说法",e:"喜欢吃这些零七八碎儿"},{w:"万象更新",p:"wàn xiàng gēng xīn",m:"一切都变了样，出现了新气象",e:"新年万象更新"},{w:"截然不同",p:"jié rán bù tóng",m:"完全不一样",e:"初一与除夕截然不同"},{w:"残灯末庙",p:"cán dēng mò miào",m:"花灯快撤了、庙会快散了，指春节快结束了",e:"到了残灯末庙"}],
+   feel:"老舍把腊八、小年、除夕、初一、元宵写得很详细，把其他日子一笔带过。重点写具体，次要写简略，文章才主次分明、不啰嗦。你家过年有什么风俗？试着也用“详写”的方法写一写吧！",
+   quiz:[{q:"《北京的春节》的作者老舍，还写过哪部作品？",o:["《骆驼祥子》","《西游记》","《草房子》"],a:0,h:"老舍的代表作有《骆驼祥子》《茶馆》。"},{q:"课文是按照什么顺序来写的？",o:["地点转换顺序","时间顺序","事情的重要程度"],a:1,h:"从腊八一直写到正月十九，是时间顺序。"},{q:"下面哪一天是<span class='quote'>略写</span>的？",o:["除夕","元宵节","正月十九"],a:2,h:"正月十九只用一句话就带过了，是略写。"},{q:"“卖蜜<span class='quote'>供</span>的”中，“供”读什么？",o:["gōng","gòng","gǒng"],a:1,h:"蜜供是一种供品点心，读 gòng。"},{q:"作者为什么要有详有略？",o:["为了少写几个字","让文章主次分明、重点突出","因为忘记了"],a:1,h:"详略得当，才能主次分明、重点突出。"}]},
+  {id:"hanshi",group:G3,title:"寒食",author:"韩翃",dynasty:"唐",tag:"六下 · 第3课",color:"#ff6b8a",avatarChar:"韩",type:"节日诗",
+   story:"韩翃（hóng）是唐代“大历十才子”之一。寒食节在冬至后第105天，按习俗要禁火三天、只吃冷食。可到了傍晚，皇宫却把新点的蜡烛赐给王侯权贵。诗人借写“汉宫”来写唐宫，这叫借古讽今。据说唐德宗特别喜欢这首诗，还亲自提拔了他。",
+   lines:[["春城/无处/不飞花，","chūn chéng wú chù bù fēi huā"],["寒食/东风/御柳斜。","hán shí dōng fēng yù liǔ xié"],["日暮/汉宫/传蜡烛，","rì mù hàn gōng chuán là zhú"],["轻烟/散入/五侯家。","qīng yān sàn rù wǔ hóu jiā"]],
+   trans:["暮春的京城，到处柳絮飞舞、落花缤纷；","寒食节的东风，把皇城里的柳枝吹得斜斜的。","黄昏时分，宫里传送着新点燃的蜡烛，","一缕缕轻烟，飘进了王侯权贵的家。"],
+   words:[{w:"寒食",p:"hán shí",m:"寒食节，冬至后第105天，节日里不能生火做饭",e:"寒食东风御柳斜"},{w:"春城",p:"chūn chéng",m:"春天的京城",e:"春城无处不飞花"},{w:"御柳",p:"yù liǔ",m:"皇城里的柳树",e:"寒食东风御柳斜"},{w:"汉宫",p:"hàn gōng",m:"用汉代皇宫借指唐代皇宫",e:"日暮汉宫传蜡烛"},{w:"传蜡烛",p:"chuán là zhú",m:"宫中传赐新火",e:"日暮汉宫传蜡烛"},{w:"五侯",p:"wǔ hóu",m:"这里泛指权贵豪门",e:"轻烟散入五侯家"}],
+   feel:"前两句写明媚的春景，后两句写宫里传蜡烛的事：全城都在禁火，只有权贵家能点灯冒烟。诗人用对比和借古讽今，委婉地批评了权贵的特权。",
+   quiz:[{q:"寒食节有什么习俗？",o:["吃月饼、赏月","禁火、吃冷食","赛龙舟"],a:1,h:"寒食节要禁火三天，只吃冷的食物。"},{q:"诗中的“<span class='quote'>汉宫</span>”实际指什么？",o:["汉朝的皇宫","唐朝的皇宫","汉族人的房子"],a:1,h:"借汉代写唐代，这叫借古讽今。"},{q:"“轻烟散入五侯家”暗含诗人什么态度？",o:["羡慕权贵","讽刺权贵享有特权","赞美蜡烛漂亮"],a:1,h:"全城禁火，权贵却能点烛，这是委婉的讽刺。"}]},
+  {id:"tiaotiao",group:G3,title:"迢迢牵牛星",author:"《古诗十九首》",dynasty:"东汉末年 · 作者不详",tag:"六下 · 第3课",color:"#8f7cf0",avatarChar:"汉",type:"五言古诗",
+   story:"这首诗选自《古诗十九首》，作者是谁已经不知道了，大约写于东汉末年。牛郎和织女被银河隔开，只能每年七月初七踩着喜鹊搭的桥见一面。诗人借天上的牛郎织女，写人间相爱却不能相聚的人。《古诗十九首》被称为“五言之冠冕”。",
+   lines:[["迢迢/牵牛星，皎皎/河汉女。","tiáo tiáo qiān niú xīng jiǎo jiǎo hé hàn nǚ"],["纤纤/擢/素手，札札/弄/机杼。","xiān xiān zhuó sù shǒu zhá zhá nòng jī zhù"],["终日/不成章，泣涕/零/如雨。","zhōng rì bù chéng zhāng qì tì líng rú yǔ"],["河汉/清且浅，相去/复/几许。","hé hàn qīng qiě qiǎn xiāng qù fù jǐ xǔ"],["盈盈/一水间，脉脉/不得语。","yíng yíng yì shuǐ jiān mò mò bù dé yǔ"]],
+   trans:["那遥远的牵牛星，那明亮的织女星。","织女伸出纤细白皙的手，札札地摆弄着织机。","一整天也织不成一段花纹，眼泪像下雨一样落下来。","银河又清又浅，两人相隔又能有多远呢？","只隔着一条清清的银河，却只能含情相望，说不出话。"],
+   words:[{w:"河汉女",p:"hé hàn nǚ",m:"指织女星。河汉就是银河",e:"皎皎河汉女"},{w:"擢",p:"zhuó",m:"伸出",e:"纤纤擢素手"},{w:"素",p:"sù",m:"白皙",e:"纤纤擢素手"},{w:"札札",p:"zhá zhá",m:"织机发出的响声",e:"札札弄机杼"},{w:"机杼",p:"jī zhù",m:"织机。杼，梭子",e:"札札弄机杼"},{w:"章",p:"zhāng",m:"花纹",e:"终日不成章"},{w:"零",p:"líng",m:"落下",e:"泣涕零如雨"},{w:"盈盈",p:"yíng yíng",m:"清澈的样子",e:"盈盈一水间"},{w:"脉脉",p:"mò mò",m:"相视无言的样子",e:"脉脉不得语"}],
+   feel:"诗里有六组叠词：迢迢、皎皎、纤纤、札札、盈盈、脉脉，按“星—人—手—声—水—眼”串起来，读着像在叹息。诗人借神话写人间，写出了相爱却不能相聚的思念之苦。",
+   quiz:[{q:"这首诗选自哪里？",o:["《诗经》","《古诗十九首》","《唐诗三百首》"],a:1,h:"选自《古诗十九首》，作者不详。"},{q:"“<span class='quote'>脉脉</span>不得语”中，“脉脉”读音和意思是？",o:["mài mài，血管跳动","mò mò，相视无言的样子","mò mò，默默走路"],a:1,h:"这里读 mò mò，指含情相望、说不出话。"},{q:"这首诗一共用了几组叠词？",o:["四组","五组","六组"],a:2,h:"迢迢、皎皎、纤纤、札札、盈盈、脉脉，一共六组。"},{q:"这首诗和哪个传统节日有关？",o:["七夕节","端午节","重阳节"],a:0,h:"牛郎织女七月初七鹊桥相会，就是七夕节。"}]},
+  {id:"shiwuye",group:G3,title:"十五夜望月",author:"王建",dynasty:"唐",tag:"六下 · 第3课",color:"#7cc6f2",avatarChar:"王",type:"节日诗",
+   story:"王建是唐代诗人，出身贫寒，常年在外奔波，和张籍并称“张王乐府”。“十五夜”指农历八月十五中秋节的晚上。那天夜里，诗人独自在异乡的庭院里望着月亮，想起了远方的亲人。",
+   lines:[["中庭/地白/树栖鸦，","zhōng tíng dì bái shù qī yā"],["冷露/无声/湿桂花。","lěng lù wú shēng shī guì huā"],["今夜/月明/人尽望，","jīn yè yuè míng rén jìn wàng"],["不知/秋思/落谁家。","bù zhī qiū sī luò shuí jiā"]],
+   trans:["月光照在庭院地上一片雪白，树上的乌鸦已经睡了。","冷冷的秋露无声无息，打湿了庭中的桂花。","今夜明月当空，人人都在抬头望月，","不知这满怀的秋思，会落到谁家呢？"],
+   words:[{w:"十五夜",p:"shí wǔ yè",m:"农历八月十五中秋节的夜晚",e:"十五夜望月"},{w:"中庭",p:"zhōng tíng",m:"即庭中，庭院中",e:"中庭地白树栖鸦"},{w:"地白",p:"dì bái",m:"月光照在庭院地上的样子",e:"中庭地白树栖鸦"},{w:"栖",p:"qī",m:"鸟停在树上休息",e:"树栖鸦"},{w:"秋思",p:"qiū sī",m:"秋天里的思念之情",e:"不知秋思落谁家"}],
+   feel:"前两句写看到的、感到的：白白的月光、睡着的乌鸦、无声的冷露，越安静越显得孤单。一个“落”字，把看不见的思念写得好像能飘、能落。诗人不说“我想家”，而是问“秋思落谁家”，写得很委婉。",
+   quiz:[{q:"“十五夜”是哪个节日的晚上？",o:["元宵节","中秋节","七夕节"],a:1,h:"农历八月十五，是中秋节。"},{q:"“不知秋思<span class='quote'>落</span>谁家”中，“落”字好在哪里？",o:["写出了树叶落下","把看不见的思念写得好像有形状","写出了月亮落山"],a:1,h:"秋思本来看不见，一个“落”字让它可飘可坠。"},{q:"这首诗表达了诗人什么感情？",o:["中秋思念亲人","庆祝丰收","赞美桂花香"],a:0,h:"中秋望月，思乡怀人。"}]},
+  {id:"mashi",group:G10,title:"马诗",author:"李贺",dynasty:"唐",tag:"六下 · 第10课",color:"#f2a516",avatarChar:"李",type:"托物言志",
+   story:"李贺是唐代诗人，七岁就能写诗，人称“诗鬼”。他很有才华，却一直没被重用。他写过二十三首《马诗》，这是其中的第五首。他借一匹渴望驰骋的骏马，说出了自己想要建功立业的心愿。",
+   lines:[["大漠/沙如雪，","dà mò shā rú xuě"],["燕山/月似钩。","yān shān yuè sì gōu"],["何当/金络脑，","hé dāng jīn luò nǎo"],["快走/踏清秋。","kuài zǒu tà qīng qiū"]],
+   trans:["辽阔的沙漠在月光下，沙子白得像雪；","燕山上的一弯月亮，像一把弯钩。","什么时候才能给这匹马戴上金子装饰的笼头，","让它在清爽的秋天里飞快奔驰呢？"],
+   words:[{w:"燕山",p:"yān shān",m:"指燕然山。这里借指边塞",e:"燕山月似钩"},{w:"钩",p:"gōu",m:"古代的一种兵器，形状像月牙",e:"燕山月似钩"},{w:"何当",p:"hé dāng",m:"何时将要",e:"何当金络脑"},{w:"金络脑",p:"jīn luò nǎo",m:"用黄金装饰的马笼头",e:"何当金络脑"},{w:"络",p:"luò",m:"会写字：左边绞丝旁",e:"金络脑"}],
+   feel:"写马，其实是写诗人自己。骏马盼着戴上金笼头去战场奔驰，就像诗人盼着被重用、为国家出力。借一样东西说出自己的志向，这叫“托物言志”。",
+   quiz:[{q:"“燕山月似<span class='quote'>钩</span>”中，“钩”是什么？",o:["钓鱼钩","古代一种形似月牙的兵器","挂衣服的钩子"],a:1,h:"课本注释：钩是古代的一种兵器，形似月牙。"},{q:"“<span class='quote'>何当</span>金络脑”中，“何当”是什么意思？",o:["何时将要","为什么","应当"],a:0,h:"何当：何时将要。"},{q:"诗人借马表达了什么？",o:["喜欢骑马旅游","希望施展才华、建功立业","想买一匹好马"],a:1,h:"借马抒怀，托物言志。"}]},
+  {id:"shihuiyin",group:G10,title:"石灰吟",author:"于谦",dynasty:"明",tag:"六下 · 第10课",color:"#5b6886",avatarChar:"于",type:"托物言志",
+   story:"于谦是明代的名臣。他当官时一身正气，进京从不带礼物，留下了“两袖清风”的说法。后来敌人打到北京城下，他带领军民保卫了京城。相传这首诗是他年轻时写的，借石灰说出了自己一辈子的志向。",
+   lines:[["千锤/万凿/出深山，","qiān chuí wàn záo chū shēn shān"],["烈火/焚烧/若等闲。","liè huǒ fén shāo ruò děng xián"],["粉骨/碎身/浑不怕，","fěn gǔ suì shēn hún bú pà"],["要留/清白/在人间。","yào liú qīng bái zài rén jiān"]],
+   trans:["石灰石经过千万次锤打开凿，才从深山里被采出来；","烈火焚烧，它也看得平平常常。","就算粉身碎骨也全然不怕，","只要把清清白白留在人间。"],
+   words:[{w:"锤",p:"chuí",m:"敲打的工具，也指用锤敲打",e:"千锤万凿出深山"},{w:"凿",p:"záo",m:"开凿、挖",e:"千锤万凿出深山"},{w:"焚",p:"fén",m:"烧。上面是林，下面是火",e:"烈火焚烧若等闲"},{w:"等闲",p:"děng xián",m:"平常",e:"烈火焚烧若等闲"},{w:"浑",p:"hún",m:"全，全然",e:"粉骨碎身浑不怕"},{w:"清白",p:"qīng bái",m:"指高尚的节操",e:"要留清白在人间"}],
+   feel:"开采、焚烧、粉碎，石灰经历的每一步都很痛苦，最后却变成雪白的石灰。诗人借石灰说自己：不怕任何磨难，一定要做清清白白的人。这也是托物言志。",
+   quiz:[{q:"“烈火焚烧若<span class='quote'>等闲</span>”中，“等闲”是什么意思？",o:["等一会儿","平常","很空闲"],a:1,h:"课本注释：等闲，平常。"},{q:"“要留<span class='quote'>清白</span>在人间”中的“清白”指什么？",o:["只是颜色很白","高尚的节操","干净的衣服"],a:1,h:"表面写石灰的白，实际指高尚的节操。"},{q:"“粉骨碎身<span class='quote'>浑</span>不怕”中，“浑”是什么意思？",o:["浑浊","全，全然","糊涂"],a:1,h:"浑：全，全然。"}]},
+  {id:"zhushi",group:G10,title:"竹石",author:"郑燮",dynasty:"清",tag:"六下 · 第10课",color:"#4cbf7a",avatarChar:"郑",type:"题画诗",
+   story:"郑燮（xiè），号板桥，是清代“扬州八怪”之一，最爱画竹子和石头。这首诗就题在他画的《竹石图》上。画里的竹子从岩石缝里长出来，迎着风挺立着。",
+   lines:[["咬定/青山/不放松，","yǎo dìng qīng shān bú fàng sōng"],["立根/原在/破岩中。","lì gēn yuán zài pò yán zhōng"],["千磨/万击/还坚劲，","qiān mó wàn jī hái jiān jìng"],["任尔/东西/南北风。","rèn ěr dōng xī nán běi fēng"]],
+   trans:["竹子紧紧咬住青山，一点也不放松，","它的根原本就扎在岩石的裂缝里。","经历了千万次磨难和打击，它依然坚韧挺拔，","任凭你刮东西南北哪个方向的风。"],
+   words:[{w:"咬定",p:"yǎo dìng",m:"咬紧，比喻竹根牢牢扎进青山",e:"咬定青山不放松"},{w:"破岩",p:"pò yán",m:"岩石的裂缝",e:"立根原在破岩中"},{w:"坚劲",p:"jiān jìng",m:"坚强有力。劲在这里读 jìng",e:"千磨万击还坚劲"},{w:"任",p:"rèn",m:"任凭",e:"任尔东西南北风"},{w:"尔",p:"ěr",m:"你",e:"任尔东西南北风"}],
+   feel:"一个“咬”字，把竹子写活了，好像它用力咬住青山不松口。诗人赞美竹子坚韧顽强，也在说做人要有骨气，不怕困难。",
+   quiz:[{q:"“千磨万击还坚<span class='quote'>劲</span>”中，“劲”读什么？",o:["jìn","jìng","jīn"],a:1,h:"坚劲的劲读 jìng，课本上有标注。"},{q:"“<span class='quote'>任尔</span>东西南北风”中，“任尔”是什么意思？",o:["任凭你","任务","你们"],a:0,h:"任：任凭；尔：你。"},{q:"这首诗赞美了竹子什么品质？",o:["长得很快","坚韧顽强","颜色好看"],a:1,h:"千磨万击还坚劲，就是坚韧顽强。"}]},
+  {id:"xueyi",group:G14,title:"学弈",author:"《孟子》",dynasty:"战国",tag:"六下 · 第14课 · 文言文",color:"#c98b5a",avatarChar:"孟",type:"文言文",
+   story:"本文选自《孟子·告子上》，题目是后人加的。“弈”就是下棋。弈秋是全国最会下棋的人，他同时教两个学生。两个人一起学，结果却不一样。为什么呢？",
+   lines:[["弈秋，通国/之/善弈者也。","yì qiū tōng guó zhī shàn yì zhě yě"],["使/弈秋/诲/二人弈，其一人/专心致志，惟/弈秋之为听；","shǐ yì qiū huì èr rén yì qí yì rén zhuān xīn zhì zhì wéi yì qiū zhī wéi tīng"],["一人/虽听之，一心/以为/有鸿鹄/将至，思/援弓缴/而射之。","yì rén suī tīng zhī yì xīn yǐ wéi yǒu hóng hú jiāng zhì sī yuán gōng zhuó ér shè zhī"],["虽/与之/俱学，弗若/之矣。","suī yǔ zhī jù xué fú ruò zhī yǐ"],["为/是/其智/弗若与？曰：非然也。","wèi shì qí zhì fú ruò yú yuē fēi rán yě"]],
+   trans:["弈秋是全国最擅长下棋的人。","让弈秋教两个人下棋，其中一个人专心致志，只听弈秋的教导；","另一个人虽然也在听，心里却一直想着有天鹅要飞来，想拉弓搭箭去射它。","虽然他和那个专心的人一起学习，成绩却不如人家。","是因为他的智力不如人家吗？回答说：不是这样的。"],
+   words:[{w:"弈",p:"yì",m:"下棋",e:"学弈"},{w:"通国",p:"tōng guó",m:"全国",e:"通国之善弈者也"},{w:"惟弈秋之为听",p:"wéi yì qiū zhī wéi tīng",m:"只听弈秋的教诲",e:"惟弈秋之为听"},{w:"鸿鹄",p:"hóng hú",m:"指天鹅、大雁一类的鸟",e:"有鸿鹄将至"},{w:"援",p:"yuán",m:"引，拉",e:"思援弓缴而射之"},{w:"缴",p:"zhuó",m:"系在箭上的丝绳，这里指带丝绳的箭",e:"援弓缴"},{w:"弗若",p:"fú ruò",m:"不如",e:"弗若之矣"},{w:"与",p:"yú",m:"同“欤”，句末语气词，表示疑问",e:"为是其智弗若与"}],
+   feel:"两个人跟同一位老师学，一个专心，一个分心，结果大不一样。不是因为谁更聪明，而是因为专不专心。这就是“专心致志”这个成语的来历。",
+   quiz:[{q:"“学<span class='quote'>弈</span>”中，“弈”是什么意思？",o:["下棋","学习","射箭"],a:0,h:"弈：下棋。"},{q:"“<span class='quote'>弗若</span>之矣”中，“弗若”是什么意思？",o:["好像","不如","不要"],a:1,h:"弗若：不如。"},{q:"这篇文章告诉我们什么道理？",o:["学习要专心致志","射箭比下棋有趣","聪明的人才能学好"],a:0,h:"成绩不同，是因为专心程度不同。"}]},
+  {id:"liangxiaoer",group:G14,title:"两小儿辩日",author:"《列子》",dynasty:"战国",tag:"六下 · 第14课 · 文言文",color:"#ff8a3d",avatarChar:"列",type:"文言文",
+   story:"本文选自《列子·汤问》，题目是后人加的。孔子到东方游学，路上看见两个小孩吵得面红耳赤。他们在争什么？原来是在争：太阳什么时候离我们更近？",
+   lines:[["孔子/东游，见/两小儿/辩斗，问/其故。","kǒng zǐ dōng yóu jiàn liǎng xiǎo ér biàn dòu wèn qí gù"],["一儿曰：“我以/日始出时/去人近，而/日中时/远也。”","yì ér yuē wǒ yǐ rì shǐ chū shí qù rén jìn ér rì zhōng shí yuǎn yě"],["一儿曰：“我以/日初出/远，而/日中时/近也。”","yì ér yuē wǒ yǐ rì chū chū yuǎn ér rì zhōng shí jìn yě"],["一儿曰：“日初出/大如车盖，及/日中/则如盘盂，此/不为/远者小/而/近者大乎？”","yì ér yuē rì chū chū dà rú chē gài jí rì zhōng zé rú pán yú cǐ bù wéi yuǎn zhě xiǎo ér jìn zhě dà hū"],["一儿曰：“日初出/沧沧凉凉，及其/日中/如探汤，此/不为/近者热/而/远者凉乎？”","yì ér yuē rì chū chū cāng cāng liáng liáng jí qí rì zhōng rú tàn tāng cǐ bù wéi jìn zhě rè ér yuǎn zhě liáng hū"],["孔子/不能决也。","kǒng zǐ bù néng jué yě"],["两小儿/笑曰：“孰为/汝/多知乎？”","liǎng xiǎo ér xiào yuē shú wèi rǔ duō zhì hū"]],
+   trans:["孔子到东方游学，看见两个小孩在争论，就问他们争论的原因。","一个小孩说：“我认为太阳刚出来时离人近，到正午时离人远。”","另一个小孩说：“我认为太阳刚出来时离人远，到正午时离人近。”","第一个小孩说：“太阳刚出来时大得像车篷，到了正午就小得像盘子，这不正是远的小、近的大吗？”","第二个小孩说：“太阳刚出来时凉飕飕的，到了正午热得像把手伸进热水里，这不正是近的热、远的凉吗？”","孔子也不能判断谁对谁错。","两个小孩笑着说：“谁说你很有智慧呢？”"],
+   words:[{w:"辩斗",p:"biàn dòu",m:"辩论，争论",e:"见两小儿辩斗"},{w:"以",p:"yǐ",m:"认为",e:"我以日始出时去人近"},{w:"日中",p:"rì zhōng",m:"正午",e:"而日中时远也"},{w:"车盖",p:"chē gài",m:"古时车上的圆形篷盖，像雨伞一样",e:"大如车盖"},{w:"盘盂",p:"pán yú",m:"盛东西的器皿。圆的叫盘，方的叫盂",e:"则如盘盂"},{w:"沧沧凉凉",p:"cāng cāng liáng liáng",m:"寒凉",e:"日初出沧沧凉凉"},{w:"探汤",p:"tàn tāng",m:"把手伸进热水里，这里指天气很热",e:"如探汤"},{w:"孰",p:"shú",m:"谁",e:"孰为汝多知乎"},{w:"汝",p:"rǔ",m:"你",e:"孰为汝多知乎"},{w:"知",p:"zhì",m:"同“智”，智慧",e:"孰为汝多知乎"}],
+   feel:"一个小孩看太阳的大小，一个小孩感受冷热，都说得有道理。连孔子也答不上来，他没有不懂装懂。我们要学两个小孩善于观察、敢于提问，也要学孔子实事求是。",
+   quiz:[{q:"第一个小孩是根据什么判断太阳远近的？",o:["太阳的大小","天气的冷热","太阳的颜色"],a:0,h:"“大如车盖”“如盘盂”，他看的是大小。"},{q:"“孰为<span class='quote'>汝</span>多知乎”中，“汝”是什么意思？",o:["你","我","他们"],a:0,h:"汝：你。"},{q:"“孔子不能决也”说明孔子怎样？",o:["很笨","实事求是，不懂不装懂","不想回答"],a:1,h:"知之为知之，不知为不知。"}]},
+  {id:"caiwei",group:GS,title:"采薇（节选）",author:"《诗经·小雅》",dynasty:"先秦",tag:"六下 · 古诗词诵读",color:"#6fa86a",avatarChar:"诗",type:"诗经",
+   story:"《诗经》是我国最早的诗歌总集。这几句写一位守边的士兵：他出发时还是杨柳飘飘的春天，等到能回家时，已经是大雪纷飞的冬天了。他走在回家的路上，又渴又饿，心里满是伤悲。",
+   lines:[["昔我/往矣，杨柳/依依。","xī wǒ wǎng yǐ yáng liǔ yī yī"],["今我/来思，雨雪/霏霏。","jīn wǒ lái sī yù xuě fēi fēi"],["行道/迟迟，载渴/载饥。","xíng dào chí chí zài kě zài jī"],["我心/伤悲，莫知/我哀！","wǒ xīn shāng bēi mò zhī wǒ āi"]],
+   trans:["回想当初出征的时候，杨柳轻轻飘拂。","如今我回来了，大雪纷纷扬扬。","道路难走，走得很慢，又渴又饿。","我心里满是悲伤，可没有人知道我的哀痛啊！"],
+   words:[{w:"昔",p:"xī",m:"从前",e:"昔我往矣"},{w:"依依",p:"yī yī",m:"杨柳随风飘拂的样子",e:"杨柳依依"},{w:"思",p:"sī",m:"句末语气词，没有实际意思",e:"今我来思"},{w:"雨雪",p:"yù xuě",m:"下雪。雨在这里是动词，读 yù",e:"雨雪霏霏"},{w:"霏霏",p:"fēi fēi",m:"雪下得很大的样子",e:"雨雪霏霏"},{w:"载……载……",p:"zài zài",m:"又……又……",e:"载渴载饥"}],
+   feel:"“杨柳依依”和“雨雪霏霏”，一春一冬，一去一回，几年的时光就这样过去了。春景越美，越衬出回家路上的悲伤。",
+   quiz:[{q:"“<span class='quote'>雨</span>雪霏霏”中的“雨”读什么？",o:["yǔ，下雨","yù，下（雪）","yú，鱼"],a:1,h:"雨在这里是动词“下”，读 yù。"},{q:"“杨柳依依”是士兵什么时候看到的景色？",o:["出征时","回家时","打仗时"],a:0,h:"“昔我往矣”，是从前出发的时候。"},{q:"“载渴载饥”的意思是？",o:["载着水和粮食","又渴又饿","不渴也不饿"],a:1,h:"载……载……：又……又……"}]},
+  {id:"songyuaner",group:GS,title:"送元二使安西",author:"王维",dynasty:"唐",tag:"六下 · 古诗词诵读",color:"#58b4a5",avatarChar:"王",type:"送别诗",
+   story:"王维的朋友元二（姓元，排行第二）要出使遥远的安西，在今天的新疆一带。王维从长安一路送到渭城，在旅店里摆酒为他饯行。这首诗后来被谱成了曲子，叫《阳关三叠》，成了送别时必唱的歌。",
+   lines:[["渭城/朝雨/浥轻尘，","wèi chéng zhāo yǔ yì qīng chén"],["客舍/青青/柳色新。","kè shè qīng qīng liǔ sè xīn"],["劝君/更尽/一杯酒，","quàn jūn gèng jìn yì bēi jiǔ"],["西出/阳关/无故人。","xī chū yáng guān wú gù rén"]],
+   trans:["渭城早晨的一场春雨，打湿了路上的轻尘；","旅店四周的柳树青青，颜色格外新鲜。","请你再喝完这一杯酒吧，","向西走出阳关，就再也遇不到老朋友了。"],
+   words:[{w:"使",p:"shǐ",m:"出使",e:"送元二使安西"},{w:"渭城",p:"wèi chéng",m:"在今陕西西安西北",e:"渭城朝雨浥轻尘"},{w:"朝",p:"zhāo",m:"早晨",e:"渭城朝雨"},{w:"浥",p:"yì",m:"湿润",e:"朝雨浥轻尘"},{w:"客舍",p:"kè shè",m:"旅店",e:"客舍青青柳色新"},{w:"阳关",p:"yáng guān",m:"古代关名，在今甘肃敦煌西南",e:"西出阳关无故人"}],
+   feel:"“柳”和“留”读音相近，古人送别爱写柳树。“劝君更尽一杯酒”，舍不得朋友走，只好再劝一杯。千言万语都在这杯酒里了。",
+   quiz:[{q:"“渭城朝雨<span class='quote'>浥</span>轻尘”中，“浥”是什么意思？",o:["湿润","吹走","扬起"],a:0,h:"浥：湿润。"},{q:"“渭城<span class='quote'>朝</span>雨”中，“朝”读什么？",o:["cháo","zhāo","zhào"],a:1,h:"朝雨是早晨的雨，读 zhāo。"},{q:"“劝君更尽一杯酒”表达了什么感情？",o:["喜欢喝酒","依依惜别","劝朋友早点走"],a:1,h:"再喝一杯，就能多留一会儿。"}]},
+  {id:"chunye",group:GS,title:"春夜喜雨",author:"杜甫",dynasty:"唐",tag:"六下 · 古诗词诵读",color:"#5c8fd6",avatarChar:"杜",type:"五言律诗",
+   story:"杜甫被称为“诗圣”。这首诗写于他住在成都草堂的时候。那年春天很久没下雨，一天夜里，一场春雨悄悄来了。杜甫高兴极了，写下了这首诗。全诗没有一个“喜”字，却处处是喜悦。",
+   lines:[["好雨/知时节，","hǎo yǔ zhī shí jié"],["当春/乃发生。","dāng chūn nǎi fā shēng"],["随风/潜入夜，","suí fēng qián rù yè"],["润物/细无声。","rùn wù xì wú shēng"],["野径/云俱黑，","yě jìng yún jù hēi"],["江船/火独明。","jiāng chuán huǒ dú míng"],["晓看/红湿处，","xiǎo kàn hóng shī chù"],["花重/锦官城。","huā zhòng jǐn guān chéng"]],
+   trans:["好雨好像知道该在什么时节下，","正是春天万物生长的时候，它就来了。","它伴着春风，在夜里悄悄落下，","细细地、无声无息地滋润着万物。","田野小路和天上的云都黑沉沉的，","只有江上船里的灯火格外明亮。","天亮后去看那湿漉漉的红花，","锦官城里的花朵沉甸甸的，开满全城。"],
+   words:[{w:"乃",p:"nǎi",m:"就",e:"当春乃发生"},{w:"发生",p:"fā shēng",m:"萌发生长",e:"当春乃发生"},{w:"潜",p:"qián",m:"悄悄地",e:"随风潜入夜"},{w:"野径",p:"yě jìng",m:"田野间的小路",e:"野径云俱黑"},{w:"晓",p:"xiǎo",m:"天刚亮的时候",e:"晓看红湿处"},{w:"重",p:"zhòng",m:"花沾了雨水，沉甸甸的",e:"花重锦官城"},{w:"锦官城",p:"jǐn guān chéng",m:"成都的别称",e:"花重锦官城"}],
+   feel:"诗人把春雨写得像一个懂事的好朋友：知道什么时候该来，悄悄来，不吵醒别人。“润物细无声”现在也常用来形容老师和父母默默的关爱。",
+   quiz:[{q:"“花<span class='quote'>重</span>锦官城”中，“重”读什么？",o:["chóng","zhòng","zhōng"],a:1,h:"花沾了雨水沉甸甸的，读 zhòng。"},{q:"锦官城是今天的哪座城市？",o:["西安","成都","南京"],a:1,h:"锦官城是成都的别称。"},{q:"诗里没有“喜”字，哪一句最能看出诗人的喜爱？",o:["好雨知时节","野径云俱黑","江船火独明"],a:0,h:"一开头就夸它是“好雨”。"}]},
+  {id:"zaochun",group:GS,title:"早春呈水部张十八员外",author:"韩愈",dynasty:"唐",tag:"六下 · 古诗词诵读",color:"#79c26a",avatarChar:"韩",type:"写景诗",
+   story:"韩愈是唐代大文学家。“张十八员外”是他的好朋友张籍，在水部当员外郎，在家族同辈里排第十八。早春的一天，韩愈看到京城刚冒出的一点点草色，觉得太美了，就写诗送给张籍，约他出来走走。",
+   lines:[["天街/小雨/润如酥，","tiān jiē xiǎo yǔ rùn rú sū"],["草色/遥看/近却无。","cǎo sè yáo kàn jìn què wú"],["最是/一年/春好处，","zuì shì yì nián chūn hǎo chù"],["绝胜/烟柳/满皇都。","jué shèng yān liǔ mǎn huáng dū"]],
+   trans:["京城街道上飘着细雨，滋润得像酥油一样；","远远看去草色青青，走近了却好像又看不见了。","这正是一年里春天最美的时候，","远远胜过绿柳如烟、满城春色的晚春。"],
+   words:[{w:"呈",p:"chéng",m:"恭敬地送上",e:"早春呈水部张十八员外"},{w:"天街",p:"tiān jiē",m:"京城的街道",e:"天街小雨润如酥"},{w:"酥",p:"sū",m:"酥油，这里形容春雨细腻滋润",e:"润如酥"},{w:"绝胜",p:"jué shèng",m:"远远胜过",e:"绝胜烟柳满皇都"},{w:"皇都",p:"huáng dū",m:"京城",e:"烟柳满皇都"}],
+   feel:"“草色遥看近却无”写得特别准：早春的小草刚冒芽，远看连成一片淡绿，走近却稀稀拉拉看不清。诗人认为，这若有若无的早春，比满城烟柳的晚春还要美。",
+   quiz:[{q:"“草色遥看近却无”写出了什么？",o:["草被人拔光了","早春小草刚冒芽，远看有近看无","天黑看不清"],a:1,h:"小草刚发芽，远看一片淡绿，近看很稀疏。"},{q:"“润如<span class='quote'>酥</span>”中，“酥”指什么？",o:["酥油","饼干","糖"],a:0,h:"像酥油一样细腻滋润。"},{q:"诗人认为一年中最美的是什么时候？",o:["盛夏","早春","深秋"],a:1,h:"最是一年春好处——早春。"}]},
+  {id:"jiangshang",group:GS,title:"江上渔者",author:"范仲淹",dynasty:"宋",tag:"六下 · 古诗词诵读",color:"#3f8fc4",avatarChar:"范",type:"写实诗",
+   story:"范仲淹是北宋的名臣，写过“先天下之忧而忧，后天下之乐而乐”。有一次他在江边，看到人们都在品尝鲜美的鲈鱼，却没人想到打鱼人的辛苦，于是写下了这首小诗。",
+   lines:[["江上/往来人，","jiāng shàng wǎng lái rén"],["但爱/鲈鱼美。","dàn ài lú yú měi"],["君看/一叶舟，","jūn kàn yí yè zhōu"],["出没/风波里。","chū mò fēng bō lǐ"]],
+   trans:["江边来来往往的人，","只喜爱鲈鱼味道鲜美。","请你看看那一叶小船，","在大风大浪里时隐时现。"],
+   words:[{w:"但",p:"dàn",m:"只",e:"但爱鲈鱼美"},{w:"鲈鱼",p:"lú yú",m:"一种味道鲜美的鱼",e:"但爱鲈鱼美"},{w:"君",p:"jūn",m:"你",e:"君看一叶舟"},{w:"一叶舟",p:"yí yè zhōu",m:"像一片树叶那样小的船",e:"君看一叶舟"},{w:"出没",p:"chū mò",m:"时隐时现",e:"出没风波里"}],
+   feel:"前两句写吃鱼的人，后两句写打鱼的人，一边是享受，一边是危险。诗人用这样的对比，提醒大家体会劳动者的辛苦。",
+   quiz:[{q:"“<span class='quote'>但</span>爱鲈鱼美”中，“但”是什么意思？",o:["但是","只","非常"],a:1,h:"但：只。"},{q:"“一叶舟”说明船怎样？",o:["很小","很大","是用树叶做的"],a:0,h:"船小得像一片树叶，风浪中很危险。"},{q:"诗人想表达什么？",o:["鲈鱼好吃","同情渔民的辛苦和危险","江上风景好"],a:1,h:"对比吃鱼人和打鱼人，同情渔民。"}]},
+  {id:"bochuan",group:GS,title:"泊船瓜洲",author:"王安石",dynasty:"宋",tag:"六下 · 古诗词诵读",color:"#4cb3a0",avatarChar:"王",type:"思乡诗",
+   story:"王安石是北宋的政治家、文学家，他的家在江宁（今南京），钟山就在那里。这次他坐船北上，停在长江北岸的瓜洲，回头望着江南，十分想家。相传“春风又绿江南岸”的“绿”字，他先后试过“到”“过”“入”“满”等十多个字，最后才选定“绿”。",
+   lines:[["京口/瓜洲/一水间，","jīng kǒu guā zhōu yì shuǐ jiān"],["钟山/只隔/数重山。","zhōng shān zhǐ gé shù chóng shān"],["春风/又绿/江南岸，","chūn fēng yòu lǜ jiāng nán àn"],["明月/何时/照我还。","míng yuè hé shí zhào wǒ huán"]],
+   trans:["京口和瓜洲之间，只隔着一条长江；","钟山也只隔着几座山。","春风又一次吹绿了长江南岸，","明月什么时候才能照着我回家呢？"],
+   words:[{w:"泊",p:"bó",m:"停船靠岸",e:"泊船瓜洲"},{w:"京口",p:"jīng kǒu",m:"在今江苏镇江，长江南岸",e:"京口瓜洲一水间"},{w:"瓜洲",p:"guā zhōu",m:"在长江北岸，和京口隔江相对",e:"泊船瓜洲"},{w:"钟山",p:"zhōng shān",m:"在今江苏南京，诗人的家在附近",e:"钟山只隔数重山"},{w:"数重",p:"shù chóng",m:"几层",e:"只隔数重山"},{w:"绿",p:"lǜ",m:"吹绿，这里当动词用",e:"春风又绿江南岸"},{w:"还",p:"huán",m:"回来",e:"明月何时照我还"}],
+   feel:"一个“绿”字，让人看到春风吹过、江南一点点变绿的样子，这就是“炼字”。家离得这么近却回不去，最后一句借问明月，写出了浓浓的思乡之情。",
+   quiz:[{q:"“春风又<span class='quote'>绿</span>江南岸”的“绿”好在哪里？",o:["颜色好看","当动词用，写出春风吹绿江南的变化","和“岸”押韵"],a:1,h:"“绿”字有颜色也有动作，写出了变化的过程。"},{q:"“明月何时照我<span class='quote'>还</span>”中，“还”读什么？",o:["hái","huán","hán"],a:1,h:"还：回来，读 huán。"},{q:"这首诗表达了诗人什么感情？",o:["思念家乡","赞美长江","送别朋友"],a:0,h:"借问明月，盼望回家。"}]},
+  {id:"youyuan",group:GS,title:"游园不值",author:"叶绍翁",dynasty:"宋",tag:"六下 · 古诗词诵读",color:"#e2476a",avatarChar:"叶",type:"写景诗",
+   story:"叶绍翁是南宋诗人。一个春天，他去朋友的园子里赏花，敲了半天门也没人开。他正有点失望，抬头一看，一枝红杏从墙头伸了出来。“不值”就是没有遇到主人。",
+   lines:[["应怜/屐齿/印苍苔，","yīng lián jī chǐ yìn cāng tái"],["小扣/柴扉/久不开。","xiǎo kòu chái fēi jiǔ bù kāi"],["春色/满园/关不住，","chūn sè mǎn yuán guān bú zhù"],["一枝/红杏/出墙来。","yì zhī hóng xìng chū qiáng lái"]],
+   trans:["大概是园主人爱惜青苔，怕我的木屐踩坏了它，","我轻轻敲着柴门，很久也没人来开。","可满园的春色是关不住的，","你看，一枝红杏已经伸出墙来了。"],
+   words:[{w:"不值",p:"bù zhí",m:"没有遇到（主人）",e:"游园不值"},{w:"应",p:"yīng",m:"大概，应该是",e:"应怜屐齿印苍苔"},{w:"怜",p:"lián",m:"爱惜",e:"应怜屐齿印苍苔"},{w:"屐齿",p:"jī chǐ",m:"木屐底下的齿",e:"应怜屐齿印苍苔"},{w:"苍苔",p:"cāng tái",m:"青苔",e:"屐齿印苍苔"},{w:"小扣",p:"xiǎo kòu",m:"轻轻地敲",e:"小扣柴扉久不开"},{w:"柴扉",p:"chái fēi",m:"用木柴、树枝编成的门",e:"小扣柴扉久不开"}],
+   feel:"本来没进成园子有点扫兴，一枝红杏却让人看到了满园的春色。从“一枝”想到“满园”，这叫以小见大。“春色满园关不住，一枝红杏出墙来”还常用来比喻美好的新事物挡不住。",
+   quiz:[{q:"题目中的“<span class='quote'>不值</span>”是什么意思？",o:["不值钱","没有遇到主人","不值得去"],a:1,h:"值：遇到。不值，没遇到。"},{q:"“小扣<span class='quote'>柴扉</span>久不开”中，“柴扉”是什么？",o:["柴火","柴门","窗户"],a:1,h:"柴扉：用木柴、树枝编的门。"},{q:"“一枝红杏出墙来”让诗人想到了什么？",o:["满园的春色","杏子要熟了","墙要倒了"],a:0,h:"从一枝红杏，想到满园春色。"}]},
+  {id:"busuanzi",group:GS,title:"卜算子·送鲍浩然之浙东",author:"王观",dynasty:"宋",tag:"六下 · 古诗词诵读",color:"#9a7ce0",avatarChar:"王",type:"词",
+   story:"王观是北宋词人。他的朋友鲍浩然要回浙东老家，王观写了这首词送他。“卜算子”是词牌名，就像曲子的名字。和别的送别诗不同，这首词一点也不悲伤，读起来轻松又俏皮。",
+   lines:[["水是/眼波横，","shuǐ shì yǎn bō héng"],["山是/眉峰聚。","shān shì méi fēng jù"],["欲问/行人/去那边？","yù wèn xíng rén qù nǎ biān"],["眉眼/盈盈处。","méi yǎn yíng yíng chù"],["才始/送春归，","cái shǐ sòng chūn guī"],["又送/君/归去。","yòu sòng jūn guī qù"],["若到/江南/赶上春，","ruò dào jiāng nán gǎn shàng chūn"],["千万/和春住。","qiān wàn hé chūn zhù"]],
+   trans:["水像美人流动的眼波，","山像美人皱起的眉峰。","想问远行的人要去哪里？","去那山水交汇、眉眼盈盈的好地方。","刚刚送走了春天，","又要送你回去。","如果你到江南还能赶上春天，","千万要和春天住在一起啊。"],
+   words:[{w:"卜算子",p:"bǔ suàn zǐ",m:"词牌名",e:"卜算子"},{w:"之",p:"zhī",m:"到、往",e:"送鲍浩然之浙东"},{w:"眼波",p:"yǎn bō",m:"像水波一样流动的目光",e:"水是眼波横"},{w:"眉峰",p:"méi fēng",m:"眉毛，像山峰一样",e:"山是眉峰聚"},{w:"那",p:"nǎ",m:"同“哪”",e:"欲问行人去那边"},{w:"盈盈",p:"yíng yíng",m:"美好的样子",e:"眉眼盈盈处"},{w:"才始",p:"cái shǐ",m:"刚刚",e:"才始送春归"}],
+   feel:"上半首把山水比作美人的眉眼，下半首把春天当成可以同住的朋友。送别朋友，不说舍不得，而是祝他和春天住在一起，又俏皮又温暖。",
+   quiz:[{q:"“卜算子”是什么？",o:["诗人的名字","词牌名","一种占卜"],a:1,h:"卜算子是词牌名。"},{q:"词人把山和水比作什么？",o:["美人的眉和眼","两条小河","朋友的衣服"],a:0,h:"水是眼波，山是眉峰。"},{q:"“千万和春住”表达了什么？",o:["让朋友别走","对朋友的美好祝愿","讨厌春天"],a:1,h:"祝朋友留住美好的春光。"}]},
+  {id:"huanxisha",group:GS,title:"浣溪沙",author:"苏轼",dynasty:"宋",tag:"六下 · 古诗词诵读",color:"#3fa66b",avatarChar:"苏",type:"词",
+   story:"苏轼是北宋大文豪。他被贬到黄州时生了一场病，病好后去蕲（qí）水的清泉寺游玩。寺旁的兰溪很特别：别的江河都往东流，它却往西流。苏轼看着溪水，想到了人生。“浣溪沙”是词牌名。",
+   lines:[["山下/兰芽/短浸溪，","shān xià lán yá duǎn jìn xī"],["松间/沙路/净无泥。","sōng jiān shā lù jìng wú ní"],["萧萧/暮雨/子规啼。","xiāo xiāo mù yǔ zǐ guī tí"],["谁道/人生/无再少？","shuí dào rén shēng wú zài shào"],["门前/流水/尚能西！","mén qián liú shuǐ shàng néng xī"],["休将/白发/唱黄鸡。","xiū jiāng bái fà chàng huáng jī"]],
+   trans:["山脚下，兰草的嫩芽短短的，浸在溪水里；","松林间的沙路干干净净，没有一点泥。","傍晚下着潇潇细雨，杜鹃鸟在啼叫。","谁说人老了就不能再年轻？","你看门前的溪水还能向西流呢！","不要因为头发白了，就感叹时光一去不回。"],
+   words:[{w:"浣溪沙",p:"huàn xī shā",m:"词牌名",e:"浣溪沙"},{w:"浸",p:"jìn",m:"泡在水里",e:"短浸溪"},{w:"萧萧",p:"xiāo xiāo",m:"形容雨声",e:"萧萧暮雨子规啼"},{w:"子规",p:"zǐ guī",m:"杜鹃鸟",e:"萧萧暮雨子规啼"},{w:"少",p:"shào",m:"年轻",e:"谁道人生无再少"},{w:"尚",p:"shàng",m:"还",e:"门前流水尚能西"},{w:"白发",p:"bái fà",m:"白头发，指年老",e:"休将白发唱黄鸡"}],
+   feel:"苏轼生病又被贬，本来很容易伤心。可他看到溪水向西流，就乐观地说：水都能西流，人为什么不能重新年轻？这份不服老、不怕难的乐观，最值得我们学习。",
+   quiz:[{q:"“谁道人生无再<span class='quote'>少</span>”中，“少”读什么？",o:["shǎo","shào","xiǎo"],a:1,h:"少：年轻，读 shào。"},{q:"“门前流水尚能西”为什么特别？",o:["我国的江河大多向东流","溪水很干净","溪水很深"],a:0,h:"一般江河东流，这条溪却向西流。"},{q:"这首词表现了苏轼怎样的态度？",o:["悲观失望","乐观向上","生气抱怨"],a:1,h:"不服老，积极乐观。"}]},
+  {id:"qingpingle",group:GS,title:"清平乐",author:"黄庭坚",dynasty:"宋",tag:"六下 · 古诗词诵读",color:"#f2b705",avatarChar:"黄",type:"词",
+   story:"黄庭坚是北宋诗人、书法家，是苏轼的学生和好朋友。“清平乐”是词牌名，这里的“乐”读 yuè。春天快过去了，词人舍不得，就到处找春天：问人、问黄鹂……春天到底去哪儿了呢？",
+   lines:[["春归/何处？","chūn guī hé chù"],["寂寞/无行路。","jì mò wú xíng lù"],["若有人/知/春去处，","ruò yǒu rén zhī chūn qù chù"],["唤取/归来/同住。","huàn qǔ guī lái tóng zhù"],["春无/踪迹/谁知？","chūn wú zōng jì shuí zhī"],["除非/问取/黄鹂。","chú fēi wèn qǔ huáng lí"],["百啭/无人/能解，","bǎi zhuàn wú rén néng jiě"],["因风/飞过/蔷薇。","yīn fēng fēi guò qiáng wēi"]],
+   trans:["春天回到哪里去了？","四处寂寞，找不到它走过的路。","如果有人知道春天去了哪里，","请把它叫回来，和我们住在一起。","春天没有留下踪迹，谁能知道？","除非去问问黄鹂鸟。","黄鹂婉转地叫了又叫，可没有人能听懂，","它趁着风，飞过了蔷薇花丛。"],
+   words:[{w:"清平乐",p:"qīng píng yuè",m:"词牌名。乐在这里读 yuè",e:"清平乐"},{w:"唤取",p:"huàn qǔ",m:"叫来",e:"唤取归来同住"},{w:"黄鹂",p:"huáng lí",m:"一种黄色的鸟，叫声好听",e:"除非问取黄鹂"},{w:"百啭",p:"bǎi zhuàn",m:"鸟儿婉转地叫个不停",e:"百啭无人能解"},{w:"因风",p:"yīn fēng",m:"趁着风势",e:"因风飞过蔷薇"},{w:"蔷薇",p:"qiáng wēi",m:"一种初夏开花的植物",e:"因风飞过蔷薇"}],
+   feel:"词人把春天当成一个人来写，要把它“唤取归来同住”，真是天真可爱。最后黄鹂飞过蔷薇，蔷薇开了，说明夏天已经来了。全词写出了对春天的喜爱和惋惜。",
+   quiz:[{q:"“清平乐”的“乐”读什么？",o:["lè","yuè","yào"],a:1,h:"词牌名清平乐，读 qīng píng yuè。"},{q:"词人把春天当作什么来写？",o:["一个人","一只鸟","一朵花"],a:0,h:"要把春天叫回来同住，这是拟人。"},{q:"“因风飞过蔷薇”暗示了什么？",o:["春天刚开始","春天已经过去，初夏来了","下雨了"],a:1,h:"蔷薇初夏开花，说明春天走了。"}]}
+];
+/* ========== 第四批：孔融妙对、腊八粥、藏戏、日积月累 ========== */
+const GR="六年级下 · 日积月累";
+const KONGRONG={id:"kongrong",title:"孔融妙对",author:"《世说新语》",dynasty:"南朝宋 · 刘义庆 编",tag:"五下 · 拓展阅读",color:"#3fa66b",avatarChar:"孔",type:"文言文",
+  story:"这是《杨氏之子》的拓展阅读，也选自《世说新语》。孔融（字文举）十岁时，想去拜见名气很大的李元礼。可李家门槛很高，只有名人和亲戚才能进门。孔融说自己是“亲戚”，这是怎么回事？后来又有人说他“小时了了，大未必佳”，他是怎么回答的？用学《杨氏之子》的方法读一读吧！",
+  lines:[["孔文举/年十岁，随父/到洛。","kǒng wén jǔ nián shí suì suí fù dào luò"],["时/李元礼/有盛名，为/司隶校尉。","shí lǐ yuán lǐ yǒu shèng míng wéi sī lì xiào wèi"],["诣门者，皆/俊才清称/及中表亲戚/乃通。","yì mén zhě jiē jùn cái qīng chēng jí zhōng biǎo qīn qī nǎi tōng"],["文举/至门，谓吏曰：“我/是/李府君亲。”","wén jǔ zhì mén wèi lì yuē wǒ shì lǐ fǔ jūn qīn"],["既通，前坐。元礼/问曰：“君与仆/有何亲？”","jì tōng qián zuò yuán lǐ wèn yuē jūn yǔ pú yǒu hé qīn"],["对曰：“昔/先君仲尼/与君先人伯阳/有师资之尊，是/仆与君/奕世/为通好也。”","duì yuē xī xiān jūn zhòng ní yǔ jūn xiān rén bó yáng yǒu shī zī zhī zūn shì pú yǔ jūn yì shì wéi tōng hǎo yě"],["元礼/及宾客/莫不奇之。","yuán lǐ jí bīn kè mò bù qí zhī"],["太中大夫/陈韪/后至，人/以其语/语之，韪曰：“小时了了，大/未必佳。”","tài zhōng dà fū chén wěi hòu zhì rén yǐ qí yǔ yù zhī wěi yuē xiǎo shí liǎo liǎo dà wèi bì jiā"],["文举曰：“想君/小时，必当/了了。”韪/大踧踖。","wén jǔ yuē xiǎng jūn xiǎo shí bì dāng liǎo liǎo wěi dà cù jí"]],
+  trans:["孔融十岁那年，跟着父亲到了洛阳。","当时李元礼名气很大，担任司隶校尉。","上门拜访的人，只有才子、名士和亲戚，看门人才会通报。","孔融来到门前，对看门的官吏说：“我是李大人的亲戚。”","通报以后，孔融进门坐下。李元礼问：“你和我有什么亲戚关系？”","孔融回答：“从前我的祖先孔子和您的祖先老子（字伯阳）有师生之谊，所以我和您是世代交好的亲戚呀。”","李元礼和客人们没有一个不觉得他了不起。","太中大夫陈韪后来才到，有人把孔融的话告诉他，陈韪说：“小时候聪明，长大了不一定出色。”","孔融说：“我猜您小时候，一定很聪明吧。”陈韪听了，十分局促不安。"],
+  words:[{w:"诣",p:"yì",m:"拜访（和“孔君平诣其父”的诣一样）",e:"诣门者"},{w:"通",p:"tōng",m:"通报",e:"乃通"},{w:"仆",p:"pú",m:"我（谦称）",e:"君与仆有何亲"},{w:"对",p:"duì",m:"回答",e:"对曰"},{w:"奕世",p:"yì shì",m:"世世代代",e:"奕世为通好也"},{w:"奇",p:"qí",m:"对……感到惊奇",e:"莫不奇之"},{w:"语之",p:"yù zhī",m:"告诉他。“语”在这里读 yù",e:"以其语语之"},{w:"了了",p:"liǎo liǎo",m:"聪明伶俐",e:"小时了了"},{w:"踧踖",p:"cù jí",m:"局促不安的样子",e:"韪大踧踖"}],
+  feel:"杨氏之子以“姓”对“姓”，委婉有礼；孔融以“祖先”对“祖先”，还顺着陈韪的话反问回去，机智犀利。两个孩子都反应快、紧扣对方的话，这就是《世说新语》里的“言语智慧”。",
+  quiz:[{q:"“<span class='quote'>诣</span>门者”中，“诣”和《杨氏之子》里哪个字意思一样？",o:["孔君平诣其父的“诣”","乃呼儿出的“乃”","为设果的“为”"],a:0,h:"都是“拜访”的意思。"},{q:"孔融说自己是李元礼的亲戚，理由是什么？",o:["两家住得很近","孔子和老子有师生之谊","他们是表兄弟"],a:1,h:"孔子曾向老子请教，孔融以“祖先”对“祖先”。"},{q:"“想君小时，必当了了”妙在哪里？",o:["夸陈韪小时候聪明","顺着陈韪的话反问，暗示他现在“未必佳”","承认自己长大后不行"],a:1,h:"用对方的话反驳对方，机智犀利。"},{q:"孔融和杨氏之子的共同点是？",o:["都很调皮","都反应快、紧扣对方的话来回答","都不尊重长辈"],a:1,h:"反应快、紧扣话题，都是言语智慧。"}]};
+const LABA={id:"labazhou",group:G3,title:"腊八粥",author:"沈从文",dynasty:"现代",tag:"六下 · 第3课 · 小说",color:"#c98b5a",avatarChar:"沈",type:"小说",summary:true,
+  story:"沈从文（1902—1988）是现代著名作家，代表作有《边城》。课文写住在方家大院的八儿：腊八这天，一大锅粥在灶上“叹气”似的沸腾着，可妈妈总说时候还早。课文主要写了“等粥”和“喝粥”两部分，你猜哪部分写得详细？",
+  lines:[["提到/腊八粥，不管/大人小孩，嘴里/都甜甜的。","tí dào là bā zhōu bù guǎn dà rén xiǎo hái zuǐ lǐ dōu tián tián de"],["八儿/喜得/快要发疯，可妈妈说/要等到/太阳落山/才能吃。","bā ér xǐ de kuài yào fā fēng kě mā ma shuō yào děng dào tài yáng luò shān cái néng chī"],["他/守在锅边，猜想/栗子、饭豆、花生/和枣子的样子。","tā shǒu zài guō biān cāi xiǎng lì zi fàn dòu huā shēng hé zǎo zi de yàng zi"],["妈妈/把他/抱起来，他/惊讶地喊：“怎么，黑的！”","mā ma bǎ tā bào qǐ lái tā jīng yà de hǎn zěn me hēi de"],["晚饭时，八儿/吃得/肚子圆滚滚的，像/一面小鼓。","wǎn fàn shí bā ér chī de dù zi yuán gǔn gǔn de xiàng yí miàn xiǎo gǔ"]],
+  trans:["【开头】课文先写不管是谁，提到腊八粥都觉得又甜又腻；再写粥里的材料和香味，让人直咽口水。","【等粥 · 详写】八儿高兴极了，在灶房进进出出，可妈妈一直说要等到太阳落下才准吃，他急得眼睛都红了。","【等粥 · 详写】八儿猜想锅里的样子：栗子煮烂了吧？饭豆胀大了吧？花生仁面面的了吧？枣子大了三四倍吧？这段写得最细。","【等粥 · 详写】妈妈抱起他，他终于看见了锅里的粥：一切都和他猜的一样，只有颜色没想到，是深褐色的。原来是枣子和赤豆放多了。","【喝粥 · 略写】喝粥只用短短一段带过，用“一面小鼓”比喻八儿吃得饱饱的。"],
+  words:[{w:"腻",p:"nì",m:"又甜又香、浓得化不开的感觉",e:"甜甜的腻腻的感觉"},{w:"咽",p:"yàn",m:"吞下去。“咽口水”的咽读 yàn",e:"咽三口唾沫"},{w:"唾沫",p:"tuò mo",m:"口水",e:"咽三口以上的唾沫"},{w:"匙",p:"chí",m:"勺子",e:"大匙大匙"},{w:"稠",p:"chóu",m:"浓，不稀",e:"益发浓稠了"},{w:"褐",p:"hè",m:"像栗子皮那样的颜色",e:"粥的颜色是深褐"},{w:"缸",p:"gāng",m:"盛东西的大容器",e:"染缸"},{w:"拣",p:"jiǎn",m:"挑选",e:"拣了一枚赤枣"},{w:"不消说",p:"bù xiāo shuō",m:"不用说",e:"这是不消说的事"}],
+  feel:"课文写了“等粥”和“喝粥”两部分：等粥写得很详细，八儿的盼、急、猜、惊都写到了；喝粥只用几句话带过。重点写八儿的“馋”和“急”，人物一下子就活了。这和《北京的春节》一样，都做到了详略得当。",
+  quiz:[{q:"《腊八粥》的作者是谁？",o:["老舍","沈从文","鲁迅"],a:1,h:"沈从文，代表作《边城》。"},{q:"课文主要写了哪两部分内容？",o:["买米和煮粥","等粥和喝粥","腊八和除夕"],a:1,h:"课后题：等粥和喝粥两部分。"},{q:"哪一部分写得详细？",o:["等粥","喝粥","两部分一样多"],a:0,h:"等粥写得详细，喝粥写得简略。"},{q:"八儿看到锅里的粥，为什么吃了一惊？",o:["粥太少了","粥的颜色是深褐色的","粥里没有栗子"],a:1,h:"枣子和赤豆放多了，粥变成了深褐色。"}]};
+const ZANGXI={id:"zangxi",group:G3,title:"藏戏",author:"马晨明",dynasty:"现代",tag:"六下 · 第4课 · 散文",color:"#2b7bd6",avatarChar:"藏",type:"散文",summary:true,
+  story:"藏戏是藏族的传统戏剧，已经流传了几百年。课文一开头就连问了三个问题，让人一下子就想知道：藏戏到底有什么特别？课文还讲了藏戏的来历：传说一位叫唐东杰布的僧人，为了在江上修桥，组织大家唱戏募捐，藏戏就这样诞生了。",
+  lines:[["藏戏/是/戴着面具/演出的。","zàng xì shì dài zhe miàn jù yǎn chū de"],["藏戏/没有舞台，在/广场上/就能演。","zàng xì méi yǒu wǔ tái zài guǎng chǎng shàng jiù néng yǎn"],["一部藏戏/可以/演出三五天/还没有结束。","yí bù zàng xì kě yǐ yǎn chū sān wǔ tiān hái méi yǒu jié shù"],["唐东杰布/为了/修桥，组织/大家/演戏募捐。","táng dōng jié bù wèi le xiū qiáo zǔ zhī dà jiā yǎn xì mù juān"],["不同颜色的/面具，代表/不同的人物。","bù tóng yán sè de miàn jù dài biǎo bù tóng de rén wù"]],
+  trans:["【特点一】戴面具演出，这是藏戏最有名的特点。","【特点二】不需要舞台，广场、空地都能演。","【特点三】演出时间特别长，一部戏能演好几天。","【来历】唐东杰布被看作藏戏的“开山鼻祖”。","【面具】面具的颜色有讲究，比如红色常代表威严的国王，黄色常代表活佛。"],
+  words:[{w:"藏戏",p:"zàng xì",m:"藏族的传统戏剧",e:"藏戏是戴着面具演出的"},{w:"面具",p:"miàn jù",m:"戴在脸上的假面",e:"戴着面具演出"},{w:"募捐",p:"mù juān",m:"向大家征集捐款",e:"演戏募捐"},{w:"开山鼻祖",p:"kāi shān bí zǔ",m:"一种事业最早的开创人",e:"藏戏的开山鼻祖"},{w:"反问",p:"fǎn wèn",m:"用问句表达确定的意思，答案就在问句里",e:"开头连用三个反问句"}],
+  feel:"课文开头用三个反问句，一下子说出了藏戏戴面具、没有舞台、演出时间长三大特点，既引起好奇，又让文章很有气势。课文还讲了传说、面具和演出方式，让我们感受到民族艺术的魅力。",
+  quiz:[{q:"课文开头连用了三个什么句子？",o:["比喻句","反问句","排比的陈述句"],a:1,h:"用三个反问句点出藏戏的特点。"},{q:"下面哪一项不是藏戏的特点？",o:["戴面具演出","没有舞台","必须在剧院里演"],a:2,h:"藏戏没有舞台，广场上就能演。"},{q:"传说中藏戏的开山鼻祖是谁？",o:["唐东杰布","老舍","孔子"],a:0,h:"唐东杰布为修桥组织演戏募捐。"}]};
+const RJYL=[
+  {id:"rjyl1",group:GR,title:"日积月累（一）",author:"古人名言",dynasty:"六下 · 语文园地",tag:"六下 · 日积月累",color:"#f2a516",avatarChar:"积",type:"名言",
+   story:"这五句话都是古人留下来的经验，每一句都是对偶句：前半句和后半句字数一样、意思相关。读熟了，写作文时用上一句，文章立刻就有味道了！",
+   lines:[["读书/须用意，一字/值千金。","dú shū xū yòng yì yí zì zhí qiān jīn"],["莫道/君行早，更有/早行人。","mò dào jūn xíng zǎo gèng yǒu zǎo xíng rén"],["听君/一席话，胜读/十年书。","tīng jūn yì xí huà shèng dú shí nián shū"],["路遥/知马力，日久/见人心。","lù yáo zhī mǎ lì rì jiǔ jiàn rén xīn"],["近水/知鱼性，近山/识鸟音。","jìn shuǐ zhī yú xìng jìn shān shí niǎo yīn"]],
+   trans:["读书一定要用心，书中每一个字都价值千金。","不要说自己出发得早，还有比你更早赶路的人。提醒人不要自满。","听您这一番话，收获比读十年书还大。形容别人的指点让人茅塞顿开。","路远了才知道马的力气大小，相处久了才看得出一个人的真心。","常在水边就了解鱼的习性，常在山里就能分辨鸟的叫声。实践出真知。"],
+   words:[{w:"用意",p:"yòng yì",m:"用心",e:"读书须用意"},{w:"莫道",p:"mò dào",m:"不要说",e:"莫道君行早"},{w:"一席话",p:"yì xí huà",m:"一番话",e:"听君一席话"},{w:"遥",p:"yáo",m:"远",e:"路遥知马力"},{w:"性",p:"xìng",m:"习性",e:"近水知鱼性"}],
+   feel:"背诵小提示：这五句都是对偶句，前后两半一一对应。记住前半句，后半句就容易想起来了。",
+   quiz:[{q:"“路遥知马力，______。”",o:["日久见人心","一字值千金","近山识鸟音"],a:0,h:"路遥知马力，日久见人心。"},{q:"“莫道君行早，更有早行人”提醒我们什么？",o:["要早起","不要骄傲自满","走路要小心"],a:1,h:"总有比你更早、更努力的人。"},{q:"“近水知鱼性，近山识鸟音”说明了什么道理？",o:["实践出真知","山水很美","鸟比鱼聪明"],a:0,h:"常接触，才能真正了解。"}]},
+  {id:"rjyl2",group:GR,title:"日积月累（二）",author:"古人名言",dynasty:"六下 · 语文园地",tag:"六下 · 日积月累",color:"#4cbf7a",avatarChar:"累",type:"名言",
+   story:"这一组也是对偶句，每句都是七个字加七个字。它们讲的都是生活里的大道理：做事、听劝、孝顺、节约和读书。",
+   lines:[["有意/栽花/花不发，无心/插柳/柳成荫。","yǒu yì zāi huā huā bù fā wú xīn chā liǔ liǔ chéng yīn"],["良药/苦口/利于病，忠言/逆耳/利于行。","liáng yào kǔ kǒu lì yú bìng zhōng yán nì ěr lì yú xíng"],["树欲静/而风/不止，子欲养/而亲/不待。","shù yù jìng ér fēng bù zhǐ zǐ yù yǎng ér qīn bú dài"],["常将/有日/思无日，莫把/无时/当有时。","cháng jiāng yǒu rì sī wú rì mò bǎ wú shí dàng yǒu shí"],["书到/用时/方恨少，事非/经过/不知难。","shū dào yòng shí fāng hèn shǎo shì fēi jīng guò bù zhī nán"]],
+   trans:["用心栽花，花却不开；随手插柳，柳树却长成了绿荫。用心做的事没成，不经意的事反而成了。","好药往往很苦，却能治病；忠告往往不好听，却对人的行为有好处。","树想静下来，风却不停；子女想孝敬父母，父母却等不及了。提醒我们及时孝敬父母。","富裕的时候要常想想困难的日子，不要等到困难了才怀念从前。提醒人要节约、有远见。","书到要用的时候才后悔读得少；事情不亲自经历，就不知道有多难。"],
+   words:[{w:"荫",p:"yīn",m:"树荫",e:"柳成荫"},{w:"逆耳",p:"nì ěr",m:"听起来不顺耳",e:"忠言逆耳"},{w:"养",p:"yǎng",m:"奉养，孝敬",e:"子欲养而亲不待"},{w:"当",p:"dàng",m:"当作。这里读 dàng",e:"莫把无时当有时"},{w:"方",p:"fāng",m:"才",e:"书到用时方恨少"}],
+   feel:"这五句里，你最喜欢哪一句？试着把“书到用时方恨少”写进你的读书笔记吧。",
+   quiz:[{q:"“良药苦口利于病，______。”",o:["忠言逆耳利于行","事非经过不知难","无心插柳柳成荫"],a:0,h:"良药苦口利于病，忠言逆耳利于行。"},{q:"“书到用时方恨少”告诉我们什么？",o:["书太贵了","平时要多读书、多积累","书越少越好"],a:1,h:"平时多积累，用时才不后悔。"},{q:"“莫把无时<span class='quote'>当</span>有时”中，“当”读什么？",o:["dāng","dàng","tǎng"],a:1,h:"当作，读 dàng。"}]},
+  {id:"rjyl3",group:GR,title:"日积月累（三）",author:"古代经典",dynasty:"六下 · 语文园地",tag:"六下 · 日积月累",color:"#8f7cf0",avatarChar:"新",type:"名言",
+   story:"这一组名言来自《周易》《礼记》《荀子》《淮南子》四部古代经典。它们说的都是同一件事：要变化，要创新，要一天比一天进步。",
+   lines:[["穷/则变，变/则通，通/则久。","qióng zé biàn biàn zé tōng tōng zé jiǔ"],["苟/日新，日日新，又/日新。","gǒu rì xīn rì rì xīn yòu rì xīn"],["青，取之/于蓝/而青/于蓝。","qīng qǔ zhī yú lán ér qīng yú lán"],["苟/利于民，不必/法古；苟/周于事，不必/循旧。","gǒu lì yú mín bú bì fǎ gǔ gǒu zhōu yú shì bú bì xún jiù"]],
+   trans:["事物发展到尽头就要变化，变化了才能通达，通达了才能长久。——《周易》","如果能一天新，就要天天新，新了还要更新。——《礼记》","靛青是从蓝草里提取的，颜色却比蓝草更深。比喻学生超过老师，后人胜过前人。——《荀子》","只要对百姓有利，不一定要照搬古人；只要能把事情办好，不一定要遵循旧规矩。——《淮南子》"],
+   words:[{w:"则",p:"zé",m:"就",e:"穷则变"},{w:"苟",p:"gǒu",m:"如果",e:"苟日新"},{w:"蓝",p:"lán",m:"蓼蓝，一种可以提取蓝色染料的草",e:"取之于蓝"},{w:"法古",p:"fǎ gǔ",m:"效法古人",e:"不必法古"},{w:"循旧",p:"xún jiù",m:"遵循旧规矩",e:"不必循旧"}],
+   feel:"成语“青出于蓝”就是从《荀子》这句话来的。好好学习，将来你也可以超过你的老师哦！",
+   quiz:[{q:"“青，取之于蓝而青于蓝”出自哪部经典？",o:["《周易》","《荀子》","《礼记》"],a:1,h:"出自《荀子》，成语“青出于蓝”就来自这里。"},{q:"“苟日新，日日新，又日新”中，“苟”是什么意思？",o:["如果","马虎","狗"],a:0,h:"苟：如果。"},{q:"这一组名言共同强调的是？",o:["要守旧","要不断变化、创新进步","要多休息"],a:1,h:"变则通，日日新，青于蓝，不必循旧。"}]}
+];
+LESSONS.forEach(l=>l.group=l.group||"第一批 · 五年级与必背古诗");
+LESSONS.splice(LESSONS.findIndex(l=>l.id==="yangshi")+1,0,{...KONGRONG,group:LESSONS[0].group});
+MORE.splice(1,0,LABA);
+MORE.splice(MORE.findIndex(l=>l.id==="shiwuye")+1,0,ZANGXI);
+LESSONS.push(...MORE,...RJYL);
+
+const STEPS=[["看一看","look"],["读一读","read"],["认一认","learn"],["想一想","think"],["玩一玩","play"]];
+const PUNCT="，。：“”！？、；（）";
+
+/* ========== 小工具 ========== */
+const $=s=>document.querySelector(s);
+const store={
+  get(k,d){try{const v=localStorage.getItem("xmd-"+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem("xmd-"+k,JSON.stringify(v))}catch(e){}}
+};
+const getStars=()=>store.get("stars",{});
+function totalStars(){return Object.values(getStars()).reduce((a,b)=>a+b,0)}
+function starSVG(on=true){return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2 6.1 20.4l1.3-6.5L2.5 9.3l6.6-.8z" fill="${on?'#ffc93c':'#e3e8f4'}" stroke="${on?'#f2a516':'#c9d2e6'}" stroke-width="1.4" stroke-linejoin="round"/></svg>`}
+function renderStarPill(pop){const el=$("#starPill");el.innerHTML=starSVG()+`<span>${totalStars()} / ${LESSONS.length*3}</span>`;if(pop){el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop")}}
+function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+
+/* 小墨点：一个墨滴小精灵 */
+function mascotSVG(mood="happy"){
+  const mouth=mood==="cheer"?'<path d="M40 62 Q50 74 60 62 Z" fill="#ff6b8a"/>':'<path d="M41 62 Q50 69 59 62" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>';
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="94" rx="24" ry="4" fill="rgba(42,55,86,.15)"/>
+  <path d="M50 6 C62 26 82 42 82 62 A32 32 0 0 1 18 62 C18 42 38 26 50 6Z" fill="#2a3756"/>
+  <path d="M36 40 C40 32 44 28 46 24" stroke="rgba(255,255,255,.35)" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <g class="a-blink"><ellipse cx="39" cy="54" rx="5" ry="6.5" fill="#fff"/><ellipse cx="61" cy="54" rx="5" ry="6.5" fill="#fff"/><circle cx="40" cy="55" r="2.6" fill="#2a3756"/><circle cx="62" cy="55" r="2.6" fill="#2a3756"/></g>
+  <circle cx="31" cy="64" r="4" fill="#ff8fa8" opacity=".8"/><circle cx="69" cy="64" r="4" fill="#ff8fa8" opacity=".8"/>${mouth}
+  <path d="M70 18 l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6-4.5-4 6-1z" fill="#ffc93c" class="a-pulse"/></svg>`;
+}
+
+/* ========== 每课的动画场景（SVG） ========== */
+/* —— 场景积木：天空、日月、山、水、柳、雨雪、人物…… 拼出六下每一课的画面 —— */
+const K={
+  sky:(P,a,b)=>`<defs><linearGradient id="s${P}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="400" height="240" fill="url(#s${P})"/>`,
+  stars:()=>[[30,30],[80,60],[140,24],[190,50],[250,20],[300,64],[360,30],[110,90],[230,96],[380,90]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i%3?1.6:2.4}" fill="#fff" class="a-twinkle" style="animation-delay:-${i*.37}s"/>`).join(""),
+  moon:(x=330,y=50,r=22)=>`<circle cx="${x}" cy="${y}" r="${r+10}" fill="#fff7c9" opacity=".25" class="a-pulse"/><circle cx="${x}" cy="${y}" r="${r}" fill="#fff4bf"/>`,
+  hook:(x=320,y=48)=>`<path d="M${x} ${y-22} a22 22 0 1 0 0 44 a16 18 0 1 1 0 -44z" fill="#fff4bf" class="a-pulse"/>`,
+  sun:(x=330,y=50,c="#ffc93c")=>`<g class="a-spin">${Array.from({length:12},(_,i)=>`<rect x="${x-2}" y="${y-42}" width="4" height="12" rx="2" fill="${c}" transform="rotate(${i*30} ${x} ${y})"/>`).join("")}</g><circle cx="${x}" cy="${y}" r="22" fill="${c}"/>`,
+  cloud:(y=40,d=0,o=1)=>`<g class="a-cloud slow" style="animation-delay:-${d}s" opacity="${o}"><ellipse cx="60" cy="${y}" rx="30" ry="10" fill="#fff"/><ellipse cx="76" cy="${y-8}" rx="16" ry="10" fill="#fff"/></g>`,
+  hills:(a,b)=>`<polygon points="0,150 60,96 120,140 190,88 260,136 330,84 400,130 400,240 0,240" fill="${a}"/><polygon points="0,190 90,146 170,184 260,150 400,190 400,240 0,240" fill="${b}"/>`,
+  water:(y=150,a="#8fd0f5",b="#4fa6dc")=>`<rect y="${y}" width="400" height="${240-y}" fill="${a}"/><rect y="${y+40}" width="400" height="${200-y}" fill="${b}" opacity=".5"/><g class="a-wave" opacity=".7">${[[60,y+20],[200,y+34],[300,y+18],[130,y+56],[260,y+70]].map(([x,yy])=>`<path d="M${x} ${yy} q8 -5 16 0 t16 0" stroke="#fff" stroke-width="2" fill="none"/>`).join("")}</g>`,
+  ground:(c,y=200)=>`<rect y="${y}" width="400" height="${240-y}" fill="${c}"/>`,
+  willow:(x,c="#4cbf7a")=>`<rect x="${x-3}" y="40" width="6" height="170" fill="#8a6a4a"/><g class="a-sway">${[-26,-14,0,14,26].map((d,i)=>`<path d="M${x} 46 Q${x+d} 90 ${x+d*1.3} ${150+i%2*20}" stroke="${c}" stroke-width="3" fill="none"/>`).join("")}</g><ellipse cx="${x}" cy="48" rx="34" ry="14" fill="${c}"/>`,
+  rain:(c="#ffffff")=>Array.from({length:22},(_,i)=>`<line x1="${(i*37)%400}" y1="${(i*53)%200}" x2="${(i*37)%400-6}" y2="${(i*53)%200+14}" stroke="${c}" stroke-width="1.6" opacity=".7" class="a-rain" style="animation-delay:-${(i%7)*.17}s"/>`).join(""),
+  snow:()=>Array.from({length:18},(_,i)=>`<circle cx="${(i*47)%400}" cy="0" r="${2+i%3}" fill="#fff" class="a-fall" style="animation-delay:-${(i*0.43).toFixed(2)}s;animation-duration:${5+i%4}s"/>`).join(""),
+  petals:(c="#ffc9d7",n=6)=>Array.from({length:n},(_,i)=>`<ellipse cx="${60+i*60}" cy="0" rx="4" ry="2.6" fill="${c}" class="a-fall" style="animation-delay:-${i*1.1}s"/>`).join(""),
+  kid:(x,y,shirt="#ffc93c",hair="#2a3756",s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><circle cx="0" cy="0" r="14" fill="#ffd9b8"/><path d="M-14 -3 a14 14 0 0 1 28 0z" fill="${hair}"/><circle cx="0" cy="-17" r="5" fill="${hair}"/><circle cx="-5" cy="2" r="1.8" fill="#2a3756"/><circle cx="5" cy="2" r="1.8" fill="#2a3756"/><path d="M-4 8 q4 3 8 0" stroke="#e2476a" stroke-width="1.6" fill="none"/><path d="M-14 50 L-10 16 Q0 11 10 16 L14 50z" fill="${shirt}"/></g>`,
+  boat:(x,y,cls="a-rock",lamp=false)=>`<g class="${cls}"><path d="M${x} ${y} h56 l-10 12 h-36z" fill="#7a4e2d"/><path d="M${x+14} ${y} q14 -18 28 0z" fill="#c98b5a"/>${lamp?`<circle cx="${x+28}" cy="${y-6}" r="5" fill="#ffd66b" class="a-pulse"/><circle cx="${x+28}" cy="${y-6}" r="14" fill="#ffd66b" opacity=".3" class="a-pulse"/>`:""}</g>`,
+  bird:(y,c="#f2b705",d=0)=>`<g class="a-fly" style="animation-delay:-${d}s"><ellipse cx="0" cy="${y}" rx="10" ry="6" fill="${c}"/><circle cx="9" cy="${y-4}" r="4" fill="${c}"/><path d="M12 ${y-4} l5 1 -5 2z" fill="#e2476a"/><path d="M-2 ${y-2} q-8 -12 -14 -4" fill="${c}" class="a-flap"/></g>`,
+  house:(x,y,roof="#e2476a")=>`<g transform="translate(${x} ${y})"><rect x="0" y="24" width="80" height="50" fill="#fff4df"/><path d="M-10 26 L40 0 L90 26z" fill="${roof}"/><rect x="30" y="44" width="20" height="30" fill="#c98b5a"/><rect x="8" y="36" width="14" height="12" fill="#ffd66b"/><rect x="58" y="36" width="14" height="12" fill="#ffd66b"/></g>`
+};
+const rjScene=(P,c1,c2,leaf,words)=>K.sky(P,c1,c2)+K.sun(340,46,"#ffc93c")+K.ground("#e9dcc6",196)+
+  `<g transform="translate(40 60)"><rect x="0" y="0" width="14" height="140" rx="7" fill="#c98b5a"/><rect x="226" y="0" width="14" height="140" rx="7" fill="#c98b5a"/><rect x="10" y="6" width="220" height="128" fill="#fffaf0" stroke="#ead9b8" stroke-width="2" class="a-unroll" style="transform-origin:120px 70px"/>${words.map((w,i)=>`<text x="${200-i*44}" y="${w.length>5?24:30}" font-size="${w.length>5?15:20}" fill="#2a3756" font-family="Kaiti SC,STKaiti,KaiTi,serif" writing-mode="tb" class="a-ink" style="animation-delay:${.6+i*.5}s">${w}</text>`).join("")}</g>`+
+  `<g transform="translate(330 196)"><path d="M-20 0 h40 l-6 30 h-28z" fill="#e2476a"/><rect x="-2" y="-60" width="4" height="60" fill="#3fa66b"/>${[-48,-32,-16].map((y,i)=>`<path d="M0 ${y} q${i%2?-22:22} -6 ${i%2?-26:26} -20 q${i%2?-4:4} 18 ${i%2?26:-26} 20z" fill="${leaf}" class="a-grow" style="animation-delay:${i*.6}s"/>`).join("")}</g>`+
+  [[290,150],[300,170],[284,182]].map(([x,y],i)=>`<rect x="${x}" y="${y}" width="40" height="12" rx="2" fill="${["#7cc6f2","#ff6b8a","#ffc93c"][i]}" transform="translate(-30 30)"/>`).join("");
+const KIT={
+  kongrong:P=>K.sky(P,"#e7f3e2","#fffbec")+`<g transform="translate(60 70)"><rect x="0" y="30" width="190" height="110" fill="#fff4df"/><path d="M-16 34 L95 0 L206 34z" fill="#5b6886"/><rect x="70" y="60" width="50" height="80" fill="#c98b5a"/><rect x="60" y="20" width="70" height="18" fill="#e2364f"/><text x="95" y="34" text-anchor="middle" font-size="12" fill="#ffd66b" font-family="Kaiti SC,STKaiti,KaiTi,serif">李府</text></g>`+K.ground("#cfe3b0",206)+K.kid(290,160,"#3fa66b","#2a3756",1)+`<g transform="translate(350 150)"><circle cx="0" cy="0" r="16" fill="#ffd9b8"/><path d="M-16 -2 a16 16 0 0 1 32 0z" fill="#5b6886"/><rect x="-8" y="-24" width="16" height="10" fill="#2a3756"/><path d="M-8 10 q8 12 16 0" stroke="#5b6886" stroke-width="3" fill="none"/><path d="M-18 60 L-12 18 Q0 12 12 18 L18 60z" fill="#7cc6f2"/></g>`+`<g class="a-bubble"><rect x="180" y="66" width="128" height="40" rx="14" fill="#fff" stroke="#2a3756" stroke-width="2"/><path d="M276 106 l6 14 6 -14z" fill="#fff" stroke="#2a3756" stroke-width="2" stroke-linejoin="round"/><text x="244" y="92" text-anchor="middle" font-size="15" fill="#2a3756" font-family="Kaiti SC,STKaiti,KaiTi,serif">想君小时必当了了</text></g>`,
+  labazhou:P=>K.sky(P,"#ffe6cf","#fff6ea")+`<rect y="150" width="400" height="90" fill="#e3c8a8"/><g transform="translate(150 96)"><rect x="0" y="50" width="130" height="70" fill="#b5653d"/><rect x="-6" y="44" width="142" height="10" fill="#8a4a2d"/><rect x="40" y="86" width="50" height="24" rx="4" fill="#3a2a2a"/><path d="M48 106 q6 -14 12 0 q6 -14 12 0 q6 -14 12 0" fill="#ff8a3d" class="a-flicker"/><ellipse cx="65" cy="46" rx="48" ry="12" fill="#5b6886"/><path d="M17 46 q48 -40 96 0z" fill="#6b7896"/><circle cx="65" cy="12" r="5" fill="#3a3f55"/>${[0,1,2].map(i=>`<g class="a-smoke" style="animation-delay:-${i}s"><path d="M${45+i*20} 10 q-8 -14 0 -26 q8 -12 0 -24" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/></g>`).join("")}<g class="a-lid"><path d="M17 46 q48 -40 96 0" stroke="#3a3f55" stroke-width="2" fill="none"/></g></g>`+K.kid(90,150,"#e2476a","#2a3756",1)+`<g class="a-bubble"><ellipse cx="86" cy="80" rx="46" ry="26" fill="#fff" stroke="#2a3756" stroke-width="2"/><circle cx="70" cy="80" r="6" fill="#d6234f"/><circle cx="86" cy="76" r="6" fill="#8a4a2d"/><ellipse cx="102" cy="82" rx="6" ry="4" fill="#f2c89a"/><circle cx="80" cy="90" r="4" fill="#ffd66b"/></g>`+[[330,60],[360,90]].map(([x,y])=>`<text x="${x}" y="${y}" font-size="22" fill="#e2476a" class="a-note">?</text>`).join(""),
+  zangxi:P=>K.sky(P,"#7cc6f2","#e6f4ff")+`<polygon points="0,140 60,70 110,120 180,50 250,120 320,60 400,130 400,240 0,240" fill="#9aa9c8"/>${[[180,50],[320,60],[60,70]].map(([x,y])=>`<polygon points="${x},${y} ${x+16},${y+18} ${x-16},${y+18}" fill="#fff"/>`).join("")}<rect y="176" width="400" height="64" fill="#e8d2a6"/>`+`<g class="a-wave"><path d="M0 40 Q200 70 400 36" stroke="#5b6886" stroke-width="1.5" fill="none"/>${["#2b7bd6","#fff","#e2364f","#3fa66b","#ffc93c"].map((c,i)=>[0,1,2,3].map(j=>{const x=20+(j*5+i)*19;return `<rect x="${x}" y="${44+Math.sin(x/60)*10}" width="13" height="18" fill="${c}" stroke="#c9d2e6" stroke-width=".5"/>`}).join("")).join("")}</g>`+[[110,"#e2364f"],[200,"#3fa66b"],[290,"#ffc93c"]].map(([x,c],i)=>`<g class="a-dance" style="animation-delay:-${i*.4}s;transform-origin:${x}px 200px"><path d="M${x-20} 210 L${x-12} 150 Q${x} 142 ${x+12} 150 L${x+20} 210z" fill="${["#7a2a2a","#2a3756","#2b7bd6"][i]}"/><path d="M${x-12} 160 l-22 -14 M${x+12} 160 l22 -14" stroke="${["#7a2a2a","#2a3756","#2b7bd6"][i]}" stroke-width="6" stroke-linecap="round"/><circle cx="${x}" cy="128" r="18" fill="${c}"/><circle cx="${x-6}" cy="124" r="3" fill="#2a3756"/><circle cx="${x+6}" cy="124" r="3" fill="#2a3756"/><path d="M${x-6} 136 q6 5 12 0" stroke="#2a3756" stroke-width="2" fill="none"/><path d="M${x-18} 120 q18 -24 36 0" fill="#ffd66b"/></g>`).join(""),
+  rjyl1:P=>rjScene(P,"#ffe9b8","#fff8e6","#4cbf7a",["读书须用意","一字值千金"]),
+  rjyl2:P=>rjScene(P,"#d9f2dc","#f6fff2","#3fa66b",["书到用时方恨少","事非经过不知难"].map(s=>s.slice(0,7))),
+  rjyl3:P=>rjScene(P,"#e4dcff","#f8f5ff","#8f7cf0",["苟日新","日日新","又日新"]),
+  chunjie:P=>K.sky(P,"#3a1d5c","#8a2c4f")+K.stars()+[[80,60,"#ffd66b",0],[300,46,"#ff8fb0",1.2],[200,30,"#9fe3ff",2.1]].map(([x,y,c,d])=>`<g class="a-burst" style="transform-origin:${x}px ${y}px;animation-delay:-${d}s">${Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return `<line x1="${x+Math.cos(a)*8}" y1="${y+Math.sin(a)*8}" x2="${x+Math.cos(a)*24}" y2="${y+Math.sin(a)*24}" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`}).join("")}<circle cx="${x}" cy="${y}" r="4" fill="${c}"/></g>`).join("")+`<rect y="196" width="400" height="44" fill="#d9cfc4"/><rect x="130" y="92" width="140" height="108" fill="#7a2a2a"/><path d="M118 96 h164 l-12 -20 h-140z" fill="#3a2a2a"/><rect x="160" y="112" width="80" height="88" fill="#c9374f"/><line x1="200" y1="112" x2="200" y2="200" stroke="#7a2a2a" stroke-width="3"/><rect x="138" y="104" width="16" height="84" fill="#e2364f"/><rect x="246" y="104" width="16" height="84" fill="#e2364f"/>${["春","满","人","间"].map((c,i)=>`<text x="146" y="${124+i*18}" text-anchor="middle" font-size="13" fill="#ffd66b" font-family="Kaiti SC,STKaiti,KaiTi,serif">${c}</text>`).join("")}${["福","满","门","庭"].map((c,i)=>`<text x="254" y="${124+i*18}" text-anchor="middle" font-size="13" fill="#ffd66b" font-family="Kaiti SC,STKaiti,KaiTi,serif">${c}</text>`).join("")}<g transform="translate(200 150) rotate(45)"><rect x="-14" y="-14" width="28" height="28" fill="#e2364f" stroke="#ffd66b" stroke-width="2"/><text x="0" y="6" text-anchor="middle" font-size="18" fill="#ffd66b" transform="rotate(-45)" font-family="Kaiti SC,STKaiti,KaiTi,serif">福</text></g>`+[[60,90],[340,90]].map(([x,y],i)=>`<g class="a-lantern" style="transform-origin:${x}px ${y-30}px;animation-delay:-${i*.8}s"><line x1="${x}" y1="${y-30}" x2="${x}" y2="${y-18}" stroke="#ffd66b" stroke-width="2"/><rect x="${x-10}" y="${y-20}" width="20" height="5" fill="#ffd66b"/><ellipse cx="${x}" cy="${y}" rx="22" ry="18" fill="#e2364f"/><ellipse cx="${x}" cy="${y}" rx="10" ry="18" fill="none" stroke="#ff8a8a" stroke-width="1.5"/><rect x="${x-10}" y="${y+16}" width="20" height="5" fill="#ffd66b"/><path d="M${x-4} ${y+21} v12 M${x} ${y+21} v14 M${x+4} ${y+21} v12" stroke="#ffd66b" stroke-width="1.5"/><ellipse cx="${x}" cy="${y}" rx="30" ry="26" fill="#ffb36b" opacity=".18" class="a-pulse"/></g>`).join("")+`<g transform="translate(330 196)"><path d="M-26 -16 h52 q-4 26 -26 26 q-22 0 -26 -26z" fill="#fff" stroke="#c9d2e6" stroke-width="2"/><ellipse cx="0" cy="-16" rx="26" ry="6" fill="#c98b5a"/>${[[-14,-17,"#d6234f"],[-4,-15,"#ffd66b"],[6,-17,"#7a4e2d"],[14,-15,"#4cbf7a"],[0,-18,"#fff"]].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="2.6" fill="${c}"/>`).join("")}<g class="a-smoke"><path d="M-6 -24 q-6 -10 0 -18 q6 -8 0 -16" stroke="#fff" stroke-width="2.5" fill="none" opacity=".6"/></g><g class="a-smoke" style="animation-delay:-1.4s"><path d="M8 -24 q-6 -10 0 -18 q6 -8 0 -16" stroke="#fff" stroke-width="2.5" fill="none" opacity=".6"/></g></g>`+K.kid(70,178,"#e2364f","#2a3756",.8),
+  hanshi:P=>K.sky(P,"#ffd9c2","#fff2e6")+K.sun(60,46,"#ff9f6b")+K.ground("#bfe3a8",196)+`<g transform="translate(150 70)"><rect x="10" y="60" width="120" height="70" fill="#ffdc7a"/><path d="M-10 64 L70 24 L150 64z" fill="#e2476a"/><rect x="20" y="40" width="100" height="6" fill="#c9374f"/>${[30,60,90].map(x=>`<rect x="${x}" y="80" width="16" height="50" fill="#c98b5a"/>`).join("")}</g>`+[[110,176],[300,176]].map(([x,y],i)=>`<rect x="${x}" y="${y}" width="10" height="24" fill="#fff"/><path d="M${x+5} ${y-10} q-5 6 0 10 q5 -4 0 -10z" fill="#ff9f3d" class="a-flicker"/><g class="a-smoke" style="animation-delay:-${i*1.5}s"><path d="M${x+5} ${y-14} q-8 -14 0 -24 q8 -10 0 -24" stroke="#b8bfd0" stroke-width="3" fill="none" opacity=".6"/></g>`).join("")+K.willow(40)+K.willow(370)+K.petals("#fff",7),
+  tiaotiao:P=>K.sky(P,"#1d2457","#3b3f86")+K.stars()+`<path d="M-20 240 C100 160 260 120 420 -10" stroke="#a9c6ff" stroke-width="46" opacity=".28" fill="none"/><path d="M-20 240 C100 160 260 120 420 -10" stroke="#dbe7ff" stroke-width="14" opacity=".35" fill="none"/>`+`<g class="a-pulse"><circle cx="90" cy="70" r="7" fill="#fff4bf"/><circle cx="90" cy="70" r="16" fill="#fff4bf" opacity=".3"/></g><g class="a-pulse" style="animation-delay:-1.5s"><circle cx="310" cy="170" r="7" fill="#ffd1e0"/><circle cx="310" cy="170" r="16" fill="#ffd1e0" opacity=".3"/></g><text x="74" y="104" font-size="14" fill="#fff4bf" font-family="Kaiti SC,STKaiti,KaiTi,serif">牵牛</text><text x="294" y="204" font-size="14" fill="#ffd1e0" font-family="Kaiti SC,STKaiti,KaiTi,serif">织女</text>`+K.bird(120,"#e9eefc",0)+K.bird(150,"#e9eefc",3),
+  shiwuye:P=>K.sky(P,"#1f2a5c","#455a9c")+K.stars()+K.moon(320,52,24)+`<rect y="170" width="400" height="70" fill="#e8edf8"/><rect y="170" width="400" height="70" fill="#fff" opacity=".4" class="a-pulse"/><rect x="74" y="80" width="12" height="100" fill="#6b4a33"/><circle cx="80" cy="74" r="44" fill="#3f7a5a"/>${[[60,60],[90,52],[104,80],[70,90],[48,78],[84,96]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="3" fill="#ffd66b" class="a-twinkle" style="animation-delay:-${i*.4}s"/>`).join("")}<g transform="translate(110 46)"><ellipse cx="0" cy="0" rx="9" ry="7" fill="#1a1a2a"/><circle cx="7" cy="-5" r="4.5" fill="#1a1a2a"/><path d="M11 -5 l5 1 -5 2z" fill="#f2a516"/></g>`+[[150,200],[220,214],[300,196],[360,220]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="2.5" fill="#bfe0ff" class="a-twinkle" style="animation-delay:-${i*.6}s"/>`).join(""),
+  mashi:P=>K.sky(P,"#26306b","#6a6fb0")+K.stars()+K.hook(320,52)+`<polygon points="0,170 80,130 160,160 250,120 330,150 400,128 400,240 0,240" fill="#4b4f8c"/><path d="M0 190 Q100 170 200 186 T400 180 V240 H0z" fill="#f2efe6"/>`+`<g class="a-gallop" transform="translate(150 140)"><path d="M0 30 q10 -24 46 -20 l20 -16 q8 -4 10 4 l-6 10 q-2 18 -14 26 l4 22 h-6 l-6 -18 h-30 l-8 18 h-6 l4 -22 q-12 -2 -8 -4z" fill="#2a2140"/><path d="M58 -6 q-10 6 -16 0" stroke="#ffc93c" stroke-width="3" fill="none"/><path d="M0 32 q-14 -2 -20 10" stroke="#2a2140" stroke-width="5" fill="none" stroke-linecap="round"/></g>`,
+  shihuiyin:P=>K.sky(P,"#cfe8ff","#f4f7fd")+K.cloud(40,0)+K.hills("#a9b6cc","#8a98b2")+`<g transform="translate(170 140)"><path d="M0 60 L10 20 L40 6 L74 18 L84 60z" fill="#f4f5f8" stroke="#c9d2e6" stroke-width="3"/><g class="a-flicker"><path d="M8 62 q-6 -26 10 -40 q-2 16 8 18 q2 -22 18 -30 q-4 20 12 24 q4 -10 10 -14 q2 20 8 42z" fill="#ff8a3d" opacity=".9"/><path d="M22 62 q-2 -16 8 -24 q2 10 8 10 q4 -10 10 -14 q0 14 6 28z" fill="#ffd66b"/></g></g><g class="a-hammer" style="transform-origin:300px 170px"><rect x="296" y="120" width="8" height="60" rx="3" fill="#8a6a4a"/><rect x="280" y="108" width="40" height="18" rx="4" fill="#5b6886"/></g>`,
+  zhushi:P=>K.sky(P,"#e0f5e4","#f7fbf4")+`<path d="M0 240 L30 150 L90 120 L150 160 L180 240z" fill="#9aa5b8"/><path d="M220 240 L250 170 L320 150 L380 180 L400 240z" fill="#8a96ab"/>`+[[110,10],[140,20],[170,0],[290,40]].map(([x,top],i)=>`<g class="a-bamboo" style="animation-delay:-${i*.5}s;transform-origin:${x}px 200px"><rect x="${x-4}" y="${top+20}" width="8" height="${190-top}" rx="3" fill="#3fa66b"/>${[60,100,140,180].map(y=>`<rect x="${x-5}" y="${y}" width="10" height="3" fill="#2e8a55"/>`).join("")}<path d="M${x} ${top+50} q24 -8 40 4 q-22 6 -40 -4z M${x} ${top+90} q-24 -10 -40 2 q22 8 40 -2z M${x} ${top+30} q20 -16 36 -12 q-16 12 -36 12z" fill="#4cbf7a"/></g>`).join("")+`<g class="a-wind" opacity=".7"><path d="M20 60 q30 -10 60 0 t60 0" stroke="#9fd0b4" stroke-width="3" fill="none"/><path d="M200 100 q30 -10 60 0" stroke="#9fd0b4" stroke-width="3" fill="none"/></g>`,
+  xueyi:P=>K.sky(P,"#fdf2d9","#fffaf0")+K.bird(50,"#ffffff",0)+`<g transform="translate(140 130)"><rect x="0" y="40" width="120" height="12" fill="#5b3b25"/><rect x="10" y="52" width="8" height="40" fill="#5b3b25"/><rect x="102" y="52" width="8" height="40" fill="#5b3b25"/><rect x="6" y="0" width="108" height="42" fill="#f2d9a6" stroke="#5b3b25" stroke-width="3"/>${[1,2,3,4,5].map(i=>`<line x1="${6+i*18}" y1="0" x2="${6+i*18}" y2="42" stroke="#a07a4a" stroke-width="1"/>`).join("")}${[1,2,3].map(i=>`<line x1="6" y1="${i*10.5}" x2="114" y2="${i*10.5}" stroke="#a07a4a" stroke-width="1"/>`).join("")}${[[24,10.5,"#2a3756"],[42,21,"#fff"],[60,31.5,"#2a3756"],[78,10.5,"#fff"],[96,21,"#2a3756"]].map(([x,y,c],i)=>`<circle cx="${x}" cy="${y}" r="5" fill="${c}" stroke="#2a3756" stroke-width="1" class="a-pop" style="animation-delay:${i*.4}s"/>`).join("")}</g>`+K.kid(100,130,"#7cc6f2")+`<g transform="translate(300 130)">${K.kid(0,0,"#ff6b8a")}<path d="M-30 -36 q-4 -14 8 -18" stroke="#2a3756" stroke-width="2" fill="none"/><g class="a-twinkle"><circle cx="-26" cy="-40" r="3" fill="#fff" stroke="#c9d2e6"/><circle cx="-34" cy="-50" r="4.5" fill="#fff" stroke="#c9d2e6"/><ellipse cx="-50" cy="-68" rx="18" ry="12" fill="#fff" stroke="#c9d2e6"/><path d="M-60 -68 q8 -8 18 -2 l6 -4 -2 6 q-10 8 -22 0z" fill="#9aa5b8"/></g></g>`,
+  liangxiaoer:P=>K.sky(P,"#bfe6ff","#fff3d6")+`<g class="a-sunrise">${K.sun(200,70,"#ff9f3d")}</g>`+K.hills("#b8e0a8","#93cf86")+K.kid(130,170,"#ffc93c")+K.kid(270,170,"#7cc6f2")+`<g class="a-bubble"><rect x="72" y="110" width="66" height="30" rx="10" fill="#fff" stroke="#2a3756" stroke-width="2"/><text x="105" y="131" text-anchor="middle" font-size="14" fill="#2a3756" font-family="Kaiti SC,STKaiti,KaiTi,serif">早上近</text></g><g class="a-bubble" style="animation-delay:-3s"><rect x="262" y="110" width="66" height="30" rx="10" fill="#fff" stroke="#2a3756" stroke-width="2"/><text x="295" y="131" text-anchor="middle" font-size="14" fill="#2a3756" font-family="Kaiti SC,STKaiti,KaiTi,serif">中午近</text></g>`,
+  caiwei:P=>K.sky(P,"#c9d6ea","#eef2f8")+K.hills("#dfe6f0","#cfd8e6")+K.ground("#f4f7fb",196)+K.willow(60,"#9cc58e")+`<g class="a-walk">${K.kid(250,150,"#8a6a4a","#2a3756",.9)}<path d="M262 150 l20 -40" stroke="#5b6886" stroke-width="3"/></g>`+K.snow(),
+  songyuaner:P=>K.sky(P,"#d8ecf7","#f2faf6")+K.ground("#cde8c4",190)+K.house(230,118,"#58b4a5")+K.willow(70)+K.willow(170,"#6fd396")+K.rain("#9cc4dc")+`<g transform="translate(340 200)"><path d="M-12 -14 h24 l-4 16 h-16z" fill="#ffc93c"/><rect x="-2" y="2" width="4" height="8" fill="#ffc93c"/></g>`,
+  chunye:P=>K.sky(P,"#24305e","#3f5c8c")+K.cloud(40,2,.3)+K.water(150,"#33507e","#253e66")+K.boat(240,170,"a-rock",true)+K.rain("#c9dbff")+[[40,140],[70,132],[100,144]].map(([x,y],i)=>`<g class="a-pulse" style="animation-delay:-${i*.4}s"><circle cx="${x}" cy="${y}" r="9" fill="#ff6b8a"/><circle cx="${x}" cy="${y}" r="3" fill="#ffd66b"/></g>`).join(""),
+  zaochun:P=>K.sky(P,"#e3f1ea","#f6fbf4")+K.ground("#e7f2dc",170)+Array.from({length:40},(_,i)=>`<path d="M${(i*29)%400} ${178+(i*7)%56} q-2 -8 2 -12" stroke="#8fd17a" stroke-width="2" fill="none" opacity="${0.25+((i*13)%10)/20}" class="a-grass" style="animation-delay:-${(i%5)*.3}s"/>`).join("")+`<g opacity=".55">${K.willow(320,"#a8dc9a")}</g>`+K.rain("#b7cfd9"),
+  jiangshang:P=>K.sky(P,"#b9d7ef","#e6f2fb")+K.cloud(36,1)+K.water(120,"#5aa6d6","#2f7bb6")+`<g class="a-wave">${[40,140,240,340].map(x=>`<path d="M${x} 150 q20 -24 40 0" stroke="#fff" stroke-width="4" fill="none"/>`).join("")}</g>`+K.boat(170,160,"a-toss")+`<g transform="translate(330 200)"><ellipse cx="0" cy="0" rx="18" ry="8" fill="#c0c9d6"/><path d="M16 0 l10 -8 v16z" fill="#c0c9d6"/></g>`+`<path d="M0 104 h96 q16 18 -6 40 h-90z" fill="#cfe3b0"/>${K.kid(30,98,"#e2476a","#2a3756",.7)}${K.kid(62,98,"#f2a516","#2a3756",.7)}<g transform="translate(46 128)"><ellipse cx="0" cy="0" rx="12" ry="5" fill="#9aa5b8"/></g>`,
+  bochuan:P=>K.sky(P,"#e8ecf2","#fbfbf6")+K.moon(90,50,20)+`<polygon points="250,130 300,96 350,122 400,100 400,140 250,140" fill="#c6c9d8"/>`+K.water(140,"#e4eef3","#cfdde6")+`<path d="M0 158 q100 -10 200 -2 v8 h-200z" fill="#b9d4a6"/>`+K.boat(190,172,"a-rock")+K.willow(360,"#86c47d")+`<g transform="translate(300 150)">${K.kid(0,0,"#e2476a","#2a3756",.8)}</g>`,
+  youyuan:P=>K.sky(P,"#dff3ff","#fff7ee")+K.ground("#a9d898",196)+`<rect x="150" y="90" width="250" height="110" fill="#f0e6d6"/><path d="M140 92 h270 l-10 -14 h-250z" fill="#5b6886"/><rect x="200" y="120" width="56" height="80" fill="#b98a5a"/><line x1="228" y1="120" x2="228" y2="200" stroke="#8a6a4a" stroke-width="2"/><g class="a-sway" style="transform-origin:330px 92px"><path d="M330 92 q-20 -30 -60 -40" stroke="#6b4a33" stroke-width="4" fill="none"/>${[[300,58],[278,52],[312,74],[290,66],[268,46]].map(([x,y],i)=>`<g class="a-pulse" style="animation-delay:-${i*.3}s"><circle cx="${x}" cy="${y}" r="7" fill="#ff6b8a"/><circle cx="${x}" cy="${y}" r="2.5" fill="#ffd66b"/></g>`).join("")}</g>`+[[150,206],[190,214],[260,210]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="14" ry="4" fill="#5f9a54"/>`).join("")+K.kid(100,150,"#7cc6f2")+K.petals("#ffb3c6",4),
+  busuanzi:P=>K.sky(P,"#e7e2fb","#fdf6fb")+`<path d="M0 120 Q60 60 120 110 Q180 60 240 112 Q300 66 400 110 V140 H0z" fill="#b8a6e8"/>`+K.water(140,"#bfe1f5","#8fc6ea")+`<g class="a-wave"><path d="M60 170 q30 -16 60 0 q-30 12 -60 0z" fill="#fff" opacity=".7"/><path d="M240 196 q30 -16 60 0 q-30 12 -60 0z" fill="#fff" opacity=".7"/></g>`+K.boat(120,178,"a-boat")+K.petals("#ffd1e0",5),
+  huanxisha:P=>K.sky(P,"#cfdfe8","#eef5f2")+K.hills("#b6cfc0","#9cc2ac")+`<path d="M400 196 Q300 170 200 190 T0 182 V214 Q100 204 200 214 T400 222z" fill="#8fc6ea"/><g class="a-flow"><path d="M380 204 l-24 0 m6 -5 l-6 5 6 5" stroke="#fff" stroke-width="2.5" fill="none"/></g>`+[[30,96],[350,90]].map(([x,y])=>`<g><rect x="${x-3}" y="${y}" width="6" height="${200-y}" fill="#6b4a33"/><polygon points="${x},${y-40} ${x-26},${y+10} ${x+26},${y+10}" fill="#2e7a4e"/><polygon points="${x},${y-20} ${x-30},${y+30} ${x+30},${y+30}" fill="#3a8f5c"/></g>`).join("")+[100,140,250,290].map((x,i)=>`<path d="M${x} 196 q-2 -14 6 -22" stroke="#4cbf7a" stroke-width="3" fill="none" class="a-grass" style="animation-delay:-${i*.4}s"/>`).join("")+K.bird(70,"#6b5a7a",1)+K.rain("#ffffff"),
+  qingpingle:P=>K.sky(P,"#fff0c9","#fff9ec")+K.ground("#bfe3a8",190)+[[60,186],[110,176],[300,184],[350,172]].map(([x,y],i)=>`<g><circle cx="${x}" cy="${y}" r="22" fill="#5fae6a"/>${[[-8,-8],[8,-4],[0,8]].map(([dx,dy],j)=>`<circle cx="${x+dx}" cy="${y+dy}" r="6" fill="#ff8fb0" class="a-pulse" style="animation-delay:-${(i+j)*.3}s"/>`).join("")}</g>`).join("")+K.bird(80,"#f2b705",0)+K.cloud(30,4)
+};
+
+function scene(id){
+  const P=id+Math.random().toString(36).slice(2,6);
+  if(KIT[id]) return `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${(LESSONS.find(l=>l.id===id)||{}).title||""}的动画场景">${KIT[id](P)}</svg>`;
+  if(id==="liangzhou") return `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" role="img" aria-label="黄河流入白云，孤城立在高山间">
+    <defs><linearGradient id="s${P}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset="1" stop-color="#ffe7a8"/></linearGradient></defs>
+    <rect width="400" height="240" fill="url(#s${P})"/>
+    <circle cx="330" cy="50" r="24" fill="#fff3b0" class="a-pulse"/>
+    <g class="a-cloud slow"><ellipse cx="60" cy="44" rx="34" ry="12" fill="#fff"/><ellipse cx="78" cy="36" rx="20" ry="12" fill="#fff"/></g>
+    <g class="a-cloud" style="animation-delay:-7s"><ellipse cx="120" cy="70" rx="30" ry="10" fill="#fff" opacity=".9"/><ellipse cx="134" cy="62" rx="16" ry="10" fill="#fff"/></g>
+    <polygon points="0,170 70,95 130,150 200,80 270,140 330,70 400,140 400,240 0,240" fill="#b3a2e6"/>
+    <polygon points="200,80 222,102 210,100 200,112 190,98 180,102" fill="#fff" opacity=".85"/>
+    <polygon points="330,70 350,92 338,90 330,100 320,88 312,92" fill="#fff" opacity=".85"/>
+    <polygon points="0,200 90,140 170,190 260,150 400,200 400,240 0,240" fill="#9a86d6"/>
+    <path d="M30 240 C110 215 60 190 140 175 S 230 140 205 95" stroke="#f6c64e" stroke-width="12" fill="none" stroke-linecap="round" class="a-draw"/>
+    <g transform="translate(272 128)"><rect x="0" y="10" width="54" height="30" fill="#c98b5a"/><rect x="-2" y="4" width="10" height="8" fill="#c98b5a"/><rect x="14" y="4" width="10" height="8" fill="#c98b5a"/><rect x="30" y="4" width="10" height="8" fill="#c98b5a"/><rect x="46" y="4" width="10" height="8" fill="#c98b5a"/><path d="M20 40 v-14 a7 7 0 0 1 14 0 v14z" fill="#7a4e2d"/><line x1="27" y1="4" x2="27" y2="-16" stroke="#7a4e2d" stroke-width="2"/><path d="M27 -16 l14 5 -14 5z" fill="#ff6b8a"/></g>
+    <rect y="214" width="400" height="26" fill="#f2d18a"/>
+    <text x="300" y="120" font-size="18" fill="#2a3756" class="a-note">♪</text>
+    <text x="310" y="122" font-size="14" fill="#2a3756" class="a-note d2">♫</text>
+    <text x="290" y="118" font-size="16" fill="#2a3756" class="a-note d3">♪</text>
+  </svg>`;
+  if(id==="huanghelou") return `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" role="img" aria-label="黄鹤楼下孤帆远去">
+    <defs><linearGradient id="s${P}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9ecff"/><stop offset="1" stop-color="#ffe9f1"/></linearGradient>
+    <linearGradient id="r${P}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0f5"/><stop offset="1" stop-color="#4fa6dc"/></linearGradient></defs>
+    <rect width="400" height="240" fill="url(#s${P})"/>
+    <g class="a-cloud slow" style="animation-delay:-5s"><ellipse cx="80" cy="40" rx="30" ry="10" fill="#fff"/><ellipse cx="96" cy="32" rx="16" ry="10" fill="#fff"/></g>
+    <path d="M160 132 Q260 120 400 126 L400 132 Z" fill="#b5c9e8"/>
+    <rect y="130" width="400" height="110" fill="url(#r${P})"/>
+    <g class="a-wave" opacity=".6"><path d="M150 160 q10 -5 20 0 t20 0" stroke="#fff" stroke-width="2" fill="none"/><path d="M260 190 q10 -5 20 0 t20 0" stroke="#fff" stroke-width="2" fill="none"/><path d="M190 215 q10 -5 20 0 t20 0" stroke="#fff" stroke-width="2" fill="none"/></g>
+    <g transform="translate(30 30)">
+      <rect x="20" y="160" width="80" height="14" fill="#c98b5a"/>
+      <rect x="32" y="116" width="56" height="44" fill="#ffdc7a"/><path d="M14 120 L60 98 L106 120 Z" fill="#e2476a"/>
+      <rect x="38" y="76" width="44" height="26" fill="#ffdc7a"/><path d="M22 80 L60 60 L98 80 Z" fill="#e2476a"/>
+      <rect x="44" y="42" width="32" height="22" fill="#ffdc7a"/><path d="M30 46 L60 24 L90 46 Z" fill="#e2476a"/>
+      <line x1="60" y1="24" x2="60" y2="10" stroke="#e2476a" stroke-width="3"/>
+      <rect x="54" y="132" width="12" height="28" fill="#c98b5a"/>
+      <circle cx="96" cy="152" r="6" fill="#fff"/><rect x="92" y="156" width="8" height="10" fill="#7cc6f2"/>
+    </g>
+    <g class="a-sway"><path d="M380 0 Q372 50 384 100" stroke="#4cbf7a" stroke-width="3" fill="none"/><path d="M366 0 Q356 40 366 80" stroke="#6fd396" stroke-width="3" fill="none"/></g>
+    <g class="a-boat"><path d="M150 196 h48 l-8 10 h-32z" fill="#7a4e2d"/><line x1="172" y1="196" x2="172" y2="158" stroke="#7a4e2d" stroke-width="2"/><path d="M174 160 L196 192 L174 192z" fill="#fff"/><circle cx="162" cy="190" r="4" fill="#2a3756"/></g>
+    <circle cx="120" cy="0" r="4" fill="#ffb3c6" class="a-fall"/>
+    <circle cx="250" cy="0" r="3" fill="#ffc9d7" class="a-fall" style="animation-delay:-2s"/>
+    <circle cx="330" cy="0" r="4" fill="#ffb3c6" class="a-fall" style="animation-delay:-4.5s"/>
+    <circle cx="200" cy="0" r="3" fill="#fff" class="a-fall" style="animation-delay:-6s"/>
+  </svg>`;
+  if(id==="youziyin") return `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" role="img" aria-label="阳光下母亲缝衣，小草朝着太阳">
+    <defs><linearGradient id="s${P}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe2b8"/><stop offset="1" stop-color="#fff7e8"/></linearGradient></defs>
+    <rect width="400" height="240" fill="url(#s${P})"/>
+    <g class="a-spin" style="transform-origin:330px 52px">${Array.from({length:12},(_,i)=>`<rect x="328" y="6" width="4" height="16" rx="2" fill="#ffc93c" transform="rotate(${i*30} 330 52)"/>`).join("")}</g>
+    <circle cx="330" cy="52" r="24" fill="#ffc93c"/><circle cx="322" cy="48" r="2.5" fill="#2a3756"/><circle cx="338" cy="48" r="2.5" fill="#2a3756"/><path d="M322 58 q8 7 16 0" stroke="#2a3756" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <rect x="40" y="40" width="130" height="110" rx="10" fill="#fff" stroke="#e8c79a" stroke-width="6"/><line x1="105" y1="40" x2="105" y2="150" stroke="#e8c79a" stroke-width="4"/><line x1="40" y1="95" x2="170" y2="95" stroke="#e8c79a" stroke-width="4"/>
+    <g transform="translate(190 80)">
+      <circle cx="50" cy="20" r="20" fill="#ffd9b8"/><path d="M30 18 a20 20 0 0 1 40 0 q-6 -10 -20 -8 q-14 -2 -20 8z" fill="#2a3756"/><circle cx="50" cy="-4" r="8" fill="#2a3756"/>
+      <circle cx="43" cy="22" r="2" fill="#2a3756"/><circle cx="57" cy="22" r="2" fill="#2a3756"/><path d="M45 30 q5 4 10 0" stroke="#e2476a" stroke-width="2" fill="none"/>
+      <path d="M22 110 L32 46 Q50 38 68 46 L78 110z" fill="#e2476a"/>
+      <path d="M30 76 h50 l6 22 h-60z" fill="#7cc6f2"/><path d="M36 82 h40" stroke="#fff" stroke-dasharray="4 3" stroke-width="2"/>
+      <g class="a-sew"><line x1="82" y1="80" x2="96" y2="64" stroke="#5b6886" stroke-width="2"/><path d="M82 80 Q70 90 60 84" stroke="#ff6b8a" stroke-width="1.5" fill="none"/></g>
+    </g>
+    <rect y="200" width="400" height="40" fill="#9fdc8c"/>
+    ${[30,60,90,130,160,300,340,370].map((x,i)=>`<path d="M${x} 205 q-3 -18 4 -30 q2 14 -0 30z" fill="#4cbf7a" class="a-grass" style="animation-delay:-${i*.3}s"/>`).join("")}
+  </svg>`;
+  return `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" role="img" aria-label="一盘杨梅、一只孔雀和机智的小朋友">
+    <defs><linearGradient id="s${P}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dcf5d6"/><stop offset="1" stop-color="#fffbe8"/></linearGradient></defs>
+    <rect width="400" height="240" fill="url(#s${P})"/>
+    <g transform="translate(250 150)"><g class="a-tail">${Array.from({length:9},(_,i)=>{const a=(-80+i*20)*Math.PI/180,x=Math.sin(a)*70,y=-Math.cos(a)*70;return `<line x1="0" y1="0" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#2e9a5a" stroke-width="3"/><ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="11" ry="14" fill="#4cbf7a" transform="rotate(${-80+i*20} ${x.toFixed(1)} ${y.toFixed(1)})"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="#7cc6f2"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="#2a3756"/>`}).join("")}</g>
+      <ellipse cx="0" cy="8" rx="16" ry="24" fill="#2b7bd6"/><circle cx="4" cy="-22" r="10" fill="#2b7bd6"/><path d="M13 -22 l8 3 -8 3z" fill="#f2a516"/><circle cx="7" cy="-24" r="2" fill="#fff"/>
+      <path d="M2 -32 l-2 -10 M6 -32 l2 -10 M10 -31 l5 -8" stroke="#2b7bd6" stroke-width="2"/><circle cx="0" cy="-42" r="2.5" fill="#2b7bd6"/><circle cx="8" cy="-42" r="2.5" fill="#2b7bd6"/><circle cx="15" cy="-39" r="2.5" fill="#2b7bd6"/>
+      <path d="M-4 30 v14 M4 30 v14" stroke="#f2a516" stroke-width="3"/></g>
+    <rect x="20" y="176" width="200" height="14" rx="4" fill="#c98b5a"/><rect x="34" y="190" width="10" height="44" fill="#a96f43"/><rect x="196" y="190" width="10" height="44" fill="#a96f43"/>
+    <ellipse cx="120" cy="174" rx="54" ry="10" fill="#fff" stroke="#e3e8f4" stroke-width="2"/>
+    ${[[96,164],[112,160],[128,162],[144,166],[104,152],[120,150],[136,154],[120,140]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="9" fill="#d6234f" class="a-pulse" style="animation-delay:${i*.2}s"/><circle cx="${x-3}" cy="${y-3}" r="2" fill="#ff8fa8"/>`).join("")}
+    <g transform="translate(40 96)"><circle cx="20" cy="18" r="16" fill="#ffd9b8"/><path d="M4 14 a16 16 0 0 1 32 0z" fill="#2a3756"/><circle cx="20" cy="-2" r="6" fill="#2a3756"/><circle cx="14" cy="20" r="2" fill="#2a3756"/><circle cx="26" cy="20" r="2" fill="#2a3756"/><path d="M15 27 q5 4 10 0" stroke="#e2476a" stroke-width="2" fill="none"/><path d="M4 76 L8 36 Q20 30 32 36 L36 76z" fill="#ffc93c"/></g>
+    <g class="a-bubble"><rect x="72" y="40" width="150" height="40" rx="14" fill="#fff" stroke="#2a3756" stroke-width="2"/><path d="M84 80 l-8 14 18 -14z" fill="#fff" stroke="#2a3756" stroke-width="2" stroke-linejoin="round"/><text x="147" y="66" text-anchor="middle" font-size="15" fill="#2a3756" font-family="Kaiti SC,STKaiti,KaiTi,serif">未闻孔雀是夫子家禽</text></g>
+  </svg>`;
+}
+
+/* ========== 声音：朗读（浏览器自带）+ 小音效 ========== */
+let zhVoice=null;
+function pickVoice(){try{const vs=speechSynthesis.getVoices();zhVoice=vs.find(v=>/zh[-_]CN/i.test(v.lang))||vs.find(v=>/^zh/i.test(v.lang))||null}catch(e){}}
+if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function speak(text,{rate=.78,onend}={}){
+  if(!("speechSynthesis" in window)){toast("这个浏览器不支持朗读，换 Chrome 或 Safari 试试");onend&&onend();return}
+  const u=new SpeechSynthesisUtterance(text.replace(/\//g,""));u.lang="zh-CN";u.rate=rate;if(zhVoice)u.voice=zhVoice;
+  u.onend=()=>onend&&onend();u.onerror=()=>onend&&onend();
+  speechSynthesis.speak(u);
+}
+function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}}
+let actx=null;
+function chime(good=true){
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    const notes=good?[660,880,1175]:[300,220];
+    notes.forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type=good?"triangle":"sawtooth";o.frequency.value=f;
+      const t=actx.currentTime+i*.11;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(good?.18:.07,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.3);
+      o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.32)});
+  }catch(e){}
+}
+
+/* ========== 彩带 ========== */
+function confetti(){
+  const c=$("#confetti"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const cols=["#ffc93c","#ff6b8a","#4cbf7a","#7cc6f2","#8f7cf0"];
+  const ps=Array.from({length:160},()=>({x:innerWidth/2,y:innerHeight*.45,vx:(Math.random()-.5)*16,vy:-Math.random()*16-4,s:Math.random()*8+5,r:Math.random()*6,vr:(Math.random()-.5)*.3,c:cols[Math.random()*5|0],star:Math.random()<.25}));
+  let f=0;(function tick(){x.clearRect(0,0,c.width,c.height);ps.forEach(p=>{p.vy+=.38;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;
+    if(p.star){x.beginPath();for(let i=0;i<10;i++){const rr=i%2?p.s*.45:p.s;x.lineTo(Math.cos(i*Math.PI/5)*rr,Math.sin(i*Math.PI/5)*rr)}x.fill()}else x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});
+    if(++f<170)requestAnimationFrame(tick);else x.clearRect(0,0,c.width,c.height)})();
+}
+
+/* ========== 页面：首页 ========== */
+let homeScroll=0;
+const noun=l=>["文言文","散文","小说","名言"].includes(l.type)?"句子":l.type==="词"?"词":"古诗";
+function renderHome(){
+  stopSpeak();
+  const s=getStars();
+  const groups=[...new Set(LESSONS.map(l=>l.group))];
+  $("#app").innerHTML=`
+  <section class="hero">
+    <div><h1>和小墨点一起<br><span class="hl">读课文</span>、闯关卡</h1>
+    <p>每一课都有五关：看动画听故事、点字读诗、翻卡认字、读懂诗意、答题闯关。全部答对能拿到三颗星！</p></div>
+    <div class="hero-mascot">${mascotSVG("cheer")}</div>
+  </section>
+  <div class="shelf-title">我的书架 <small>共 ${LESSONS.length} 课，点一本开始学习</small></div>
+  <nav class="jump" aria-label="跳到书架分区">${groups.map((g,i)=>`<a href="#" data-jump="${i}">${g.replace(/^六年级下 · /,"六下 · ").replace(/ · 五年级与必背古诗/,"")}</a>`).join("")}</nav>
+  ${groups.map((g,gi)=>{const ls=LESSONS.filter(l=>l.group===g);const got=ls.reduce((a,l)=>a+(s[l.id]||0),0);return `
+  <section class="shelf" id="shelf${gi}" style="--dot:${ls[0].color}">
+    <div class="shelf-head"><h2>${g}</h2><span>★ ${got} / ${ls.length*3}</span></div>
+    <div class="grid ${ls.length>2?'small':''}">${ls.map(l=>`
+    <button class="card" data-go="${l.id}" aria-label="学习${l.title}">
+      <div class="thumb">${scene(l.id)}</div>
+      <div class="meta"><span class="tag" style="background:${l.color}">${l.tag}</span>
+        <h3>${l.title}</h3><span class="who">${l.dynasty} · ${l.author}</span>
+        <div class="stars">${[0,1,2].map(i=>starSVG(i<(s[l.id]||0))).join("")}</div></div>
+    </button>`).join("")}</div></section>`}).join("")}
+  <div class="coming">更多课文还在准备中……</div>`;
+  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{homeScroll=scrollY;location.hash=b.dataset.go});
+  document.querySelectorAll("[data-jump]").forEach(a=>a.onclick=e=>{e.preventDefault();$("#shelf"+a.dataset.jump).scrollIntoView({behavior:"smooth",block:"start"})});
+  if(homeScroll){window.scrollTo({top:homeScroll});homeScroll=0}else window.scrollTo({top:0});
+}
+
+/* ========== 页面：课程 ========== */
+let cur=null,stepIdx=0;
+function renderLesson(id,step=0){
+  stopSpeak();
+  cur=LESSONS.find(l=>l.id===id);stepIdx=step;
+  const done=store.get("done-"+id,[]);
+  $("#app").innerHTML=`
+  <div class="lesson-head"><button class="back" id="backBtn">← 书架</button>
+    <div><h2>${cur.title}</h2><div class="who">${cur.dynasty} · ${cur.author}</div></div></div>
+  <nav class="steps" aria-label="学习步骤">${STEPS.map((s,i)=>`<button class="step ${i===step?'on':''} ${done.includes(i)?'done':''}" data-step="${i}"><i>${done.includes(i)?'✓':i+1}</i>${s[0]}</button>`).join("")}</nav>
+  <section id="panel"></section>`;
+  $("#backBtn").onclick=()=>{location.hash=""};
+  document.querySelectorAll("[data-step]").forEach(b=>b.onclick=()=>goStep(+b.dataset.step));
+  ({look:pLook,read:pRead,learn:pLearn,think:pThink,play:pPlay})[STEPS[step][1]]();
+}
+function goStep(i){
+  const done=store.get("done-"+cur.id,[]);if(!done.includes(stepIdx)){done.push(stepIdx);store.set("done-"+cur.id,done)}
+  renderLesson(cur.id,i);window.scrollTo({top:0,behavior:"smooth"});
+}
+function nextBtn(label){return `<div class="next-row"><button class="btn sun" id="nextBtn">${label} →</button></div>`}
+function bindNext(){const b=$("#nextBtn");if(b)b.onclick=()=>goStep(stepIdx+1)}
+
+function pLook(){
+  $("#panel").innerHTML=`<div class="panel"><h3>看一看 · 听故事</h3><p class="hint">看看动画里发生了什么，再听听这${cur.type==="名言"?"组名言":["文言文","散文","小说"].includes(cur.type)?"篇课文":cur.type==="词"?"首词":"首诗"}背后的小故事。</p>
+  <div class="two"><div class="scene-big">${scene(cur.id)}</div>
+  <div><div class="author"><div class="avatar" style="background:${cur.color}">${cur.avatarChar}</div><div><b>${cur.author}</b><span>${cur.dynasty} · ${cur.type}</span></div></div>
+  <div class="story"><p>${cur.story}</p></div>
+  <div class="btn-row"><button class="btn" id="tellBtn">▶ 听小墨点讲</button></div></div></div>
+  ${nextBtn("去读一读")}</div>`;
+  $("#tellBtn").onclick=e=>{stopSpeak();e.currentTarget.textContent="♪ 正在讲…";speak(cur.story,{rate:.95,onend:()=>{const b=$("#tellBtn");if(b)b.textContent="▶ 再听一遍"}})};
+  bindNext();
+}
+
+function lineHTML(text,py,li){
+  const pys=py.split(" ");let k=0,out="";
+  for(const ch of text){
+    if(ch==="/"){out+=`<span class="pause" aria-hidden="true">/</span>`;continue}
+    if(PUNCT.includes(ch)){out+=`<span class="punct">${ch}</span>`;continue}
+    out+=`<button class="char" data-ch="${ch}" aria-label="${ch} ${pys[k]}"><span class="py">${pys[k]||""}</span><span class="box">${ch}</span></button>`;k++;
+  }
+  return `<div class="line" data-line="${li}">${out}</div>`;
+}
+function pRead(){
+  const prose=cur.type==="散文"||cur.type==="小说";
+  const head=cur.summary?"课文内容速览":cur.type==="名言"?"名言诵读":prose?"精彩句段":"点字跟读";
+  const pre=cur.summary?"下面是小墨点用自己的话概括的课文内容，不是课文原句，读完记得再读读课本哦。":prose?"课文很长，我们按时间顺序挑出最精彩的句子来读。":"";
+  $("#panel").innerHTML=`<div class="panel"><h3>读一读 · ${head}</h3><p class="hint">${pre}点任意一个字，听它怎么读。也可以打开“节奏线”，跟着斜线停顿朗读。</p>
+  <div class="btn-row" style="margin-top:0"><button class="btn" id="readAll">▶ 全文朗读</button><button class="btn ghost small" id="pyBtn">隐藏拼音</button><button class="btn ghost small" id="pauseBtn">显示节奏线</button></div>
+  <div class="poem" id="poem"><div class="ttl">${cur.title}<small>${cur.dynasty} · ${cur.author}</small></div>
+  ${cur.lines.map((l,i)=>lineHTML(l[0],l[1],i)).join("")}</div>${nextBtn("去认一认")}</div>`;
+  const poem=$("#poem");
+  poem.querySelectorAll(".char").forEach(c=>c.onclick=()=>{c.classList.remove("ping");void c.offsetWidth;c.classList.add("ping");stopSpeak();speak(c.dataset.ch,{rate:.7})});
+  $("#pyBtn").onclick=e=>{poem.classList.toggle("hide-py");e.currentTarget.textContent=poem.classList.contains("hide-py")?"显示拼音":"隐藏拼音";e.currentTarget.classList.toggle("on")};
+  $("#pauseBtn").onclick=e=>{poem.classList.toggle("show-pause");e.currentTarget.textContent=poem.classList.contains("show-pause")?"隐藏节奏线":"显示节奏线";e.currentTarget.classList.toggle("on")};
+  let playing=false;
+  $("#readAll").onclick=e=>{
+    const btn=e.currentTarget;
+    if(playing){playing=false;stopSpeak();poem.querySelectorAll(".line").forEach(x=>x.classList.remove("reading"));btn.textContent="▶ 全文朗读";return}
+    playing=true;btn.textContent="■ 停止";stopSpeak();
+    const seq=[cur.title+"，"+cur.author,...cur.lines.map(l=>l[0])];
+    (function go(i){
+      poem.querySelectorAll(".line").forEach(x=>x.classList.remove("reading"));
+      if(!playing||i>=seq.length){playing=false;if(document.body.contains(btn))btn.textContent="▶ 再读一遍";return}
+      if(i>0){const el=poem.querySelector(`[data-line="${i-1}"]`);el&&el.classList.add("reading")}
+      speak(seq[i],{rate:.72,onend:()=>setTimeout(()=>go(i+1),250)});
+    })(0);
+  };
+  bindNext();
+}
+
+function pLearn(){
+  $("#panel").innerHTML=`<div class="panel"><h3>认一认 · 翻翻字词卡</h3><p class="hint">点一张卡片，它会翻过来告诉你意思。全部翻开有惊喜！</p>
+  <div class="flips">${cur.words.map((w,i)=>{const hue=["#4cbf7a","#7cc6f2","#ff6b8a","#f2a516","#8f7cf0"][i%5];return `
+    <button class="flip" data-i="${i}" aria-label="字词卡：${w.w}"><div class="in">
+      <div class="f"><span class="p">${w.p}</span><span class="w">${w.w}</span><span class="tap">点我翻开</span></div>
+      <div class="b" style="background:${hue}"><b>${w.w}</b><span>${w.m}</span><em>例：${w.e}</em></div>
+    </div></button>`}).join("")}</div>${nextBtn("去想一想")}</div>`;
+  const opened=new Set();
+  document.querySelectorAll(".flip").forEach(f=>f.onclick=()=>{
+    f.classList.toggle("open");
+    if(f.classList.contains("open")){speak(cur.words[f.dataset.i].w,{rate:.75});opened.add(f.dataset.i);chime(true);
+      if(opened.size===cur.words.length){setTimeout(()=>{confetti();toast("太棒了！所有字词卡都翻开啦")},400)}}
+  });
+  bindNext();
+}
+
+function pThink(){
+  $("#panel").innerHTML=`<div class="panel"><h3>想一想 · 读懂意思</h3><p class="hint">先自己猜一猜每句的意思，再点开看看对不对。</p>
+  <div class="scrolls">${cur.lines.map((l,i)=>`<button class="scroll" data-i="${i}"><span class="n">${i+1}</span><span class="o">${l[0].replace(/\//g,"")}</span><span class="t">${cur.trans[i]}</span></button>`).join("")}</div>
+  <div class="btn-row"><button class="btn leaf small" id="openAll">全部展开</button></div>
+  ${cur.timeline?`<div class="tl-wrap"><h4>春节时间轴</h4><p class="hint">点一点每个日子，看看老北京人那天做什么。红色是详写，灰色是略写。</p>
+    <div class="tl-legend"><span><b class="x">详</b>重要的日子，写得具体</span><span><b class="l">略</b>次要的日子，一笔带过</span></div>
+    <div class="tl">${cur.timeline.map(([d,a,x],i)=>`<button class="tl-node ${x?'xiang':'lue'}" style="animation-delay:${i*.08}s"><span class="badge">${x?'详':'略'}</span><span class="d">${d}</span><span class="act">${a}</span></button>`).join("")}</div></div>`:""}
+  <div class="feel">${mascotSVG("cheer")}<p><b>小墨点说：</b>${cur.feel}</p></div>
+  ${nextBtn("去闯关")}</div>`;
+  document.querySelectorAll(".tl-node").forEach(n=>n.onclick=()=>{n.classList.toggle("open");if(n.classList.contains("open")){chime(true);stopSpeak();speak(n.querySelector(".d").textContent+"，"+n.querySelector(".act").textContent,{rate:.95})}});
+  document.querySelectorAll(".scroll").forEach(s=>s.onclick=()=>{s.classList.toggle("open");if(s.classList.contains("open")){stopSpeak();speak(cur.trans[s.dataset.i],{rate:.95})}});
+  $("#openAll").onclick=()=>document.querySelectorAll(".scroll").forEach(s=>s.classList.add("open"));
+  bindNext();
+}
+
+/* 玩一玩：先答选择题，再排顺序 */
+function pPlay(){
+  let qi=0,mistakes=0;const total=cur.quiz.length+1;
+  const panel=()=>$("#panel");
+  function bar(i){return `<div class="quiz-top"><b>第 ${i+1} / ${total} 关</b><div class="progress"><b style="width:${i/total*100}%"></b></div></div>`}
+  function showQ(){
+    if(qi>=cur.quiz.length)return showSort();
+    const q=cur.quiz[qi];
+    panel().innerHTML=`<div class="panel">${bar(qi)}<p class="q">${q.q}</p>
+      <div class="opts">${q.o.map((o,i)=>`<button class="opt" data-i="${i}"><i>${"ABC"[i]}</i>${o}</button>`).join("")}</div>
+      <div class="feedback" id="fb" aria-live="polite"></div></div>`;
+    let locked=false;
+    document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+      if(locked)return;const i=+b.dataset.i;
+      if(i===q.a){locked=true;b.classList.add("right");chime(true);$("#fb").className="feedback ok";$("#fb").textContent="答对啦！"+q.h;setTimeout(()=>{qi++;showQ()},1500)}
+      else{mistakes++;b.classList.remove("wrong");void b.offsetWidth;b.classList.add("wrong");chime(false);$("#fb").className="feedback no";$("#fb").textContent="再想想哦～小提示："+q.h}
+    });
+  }
+  function showSort(){
+    const items=cur.lines.map((l,i)=>({t:l[0].replace(/\//g,""),i}));
+    let pool=items.slice().sort(()=>Math.random()-.5);
+    if(pool.every((p,i)=>p.i===i))pool.reverse();
+    let next=0;
+    panel().innerHTML=`<div class="panel">${bar(cur.quiz.length)}<p class="q">最后一关：按正确的顺序，依次点出每一句！</p>
+      <div class="sort-target" id="tgt"><div class="empty">点下面的句子，把${noun(cur)}排好</div></div>
+      <div class="sort-pool" id="pool">${pool.map(p=>`<button class="chip" data-i="${p.i}">${p.t}</button>`).join("")}</div>
+      <div class="feedback" id="fb" aria-live="polite"></div></div>`;
+    document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{
+      if(+c.dataset.i===next){
+        chime(true);const tgt=$("#tgt");if(next===0)tgt.innerHTML="";
+        tgt.insertAdjacentHTML("beforeend",`<div class="placed">${c.textContent}</div>`);c.remove();next++;
+        if(next===items.length){$("#fb").className="feedback ok";$("#fb").textContent="全部排对啦！";setTimeout(finish,900)}
+      }else{mistakes++;chime(false);c.classList.remove("wrong");void c.offsetWidth;c.classList.add("wrong");$("#fb").className="feedback no";$("#fb").textContent="顺序不对哦，想想下一句是什么？"}
+    });
+  }
+  function finish(){
+    const got=mistakes===0?3:mistakes<=2?2:1;
+    const s=getStars();const old=s[cur.id]||0;if(got>old){s[cur.id]=got;store.set("stars",s)}
+    const done=store.get("done-"+cur.id,[]);if(!done.includes(4)){done.push(4);store.set("done-"+cur.id,done)}
+    renderStarPill(true);confetti();chime(true);setTimeout(()=>chime(true),350);
+    const msg=got===3?"全部一次答对，你是小诗人！":got===2?"真不错！再来一次争取三颗星？":"闯关成功！多读几遍会更厉害哦";
+    const nxt=LESSONS[LESSONS.indexOf(cur)+1];
+    const m=document.createElement("div");m.className="modal";m.innerHTML=`<div class="box" role="dialog" aria-label="闯关成功">
+      <div style="width:110px;height:110px;margin:0 auto">${mascotSVG("cheer")}</div>
+      <h3>闯关成功！</h3><div class="big-stars">${[0,1,2].map(i=>starSVG(i<got)).join("")}</div>
+      <p style="margin:6px 0 16px;color:var(--ink-soft)">${msg}</p>
+      <div class="btn-row" style="justify-content:center"><button class="btn ghost" id="again">再玩一次</button><button class="btn ghost" id="toShelf">回书架</button>${nxt?`<button class="btn" id="toNext">下一课：${nxt.title} →</button>`:""}</div></div>`;
+    document.body.appendChild(m);
+    m.querySelector("#again").onclick=()=>{m.remove();renderLesson(cur.id,4)};
+    m.querySelector("#toShelf").onclick=()=>{m.remove();location.hash=""};
+    if(nxt)m.querySelector("#toNext").onclick=()=>{m.remove();location.hash=nxt.id};
+  }
+  showQ();
+}
+
+/* ========== 路由（网址 # 后面的部分决定显示哪一页） ========== */
+function route(){
+  document.querySelectorAll(".modal").forEach(m=>m.remove());
+  const id=location.hash.slice(1);
+  if(LESSONS.some(l=>l.id===id))renderLesson(id,0);else renderHome();
+}
+$("#topMascot").innerHTML=mascotSVG();
+$("#homeBtn").onclick=()=>{location.hash=""};
+renderStarPill();
+addEventListener("hashchange",route);
+route();
+</script>
