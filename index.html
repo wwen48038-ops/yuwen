@@ -163,7 +163,16 @@ button:focus-visible,.card:focus-visible,.char:focus-visible{outline:3px solid v
 .flip .f,.flip .b{position:absolute;inset:0;border-radius:20px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;box-shadow:0 6px 0 rgba(42,55,86,.12)}
 .flip .f{background:#fff;border:3px solid var(--line)}
 .flip .f .w{font-family:var(--font-poem);font-size:40px;line-height:1.1}
-.flip .f .p{color:var(--berry-deep);font-size:14px}
+.flip .f .p{color:var(--berry-deep);font-size:14px;transition:opacity .25s}
+.pymode{margin-left:auto;display:flex;align-items:center;gap:6px;background:#fff;border-radius:16px;padding:5px 6px 5px 12px;box-shadow:0 4px 0 var(--line)}
+.pymode>span{font-weight:700;font-size:14px;color:var(--ink-soft)}
+.pymode button{border:0;background:transparent;font:inherit;font-size:14px;padding:6px 11px;border-radius:11px;cursor:pointer;color:var(--ink)}
+.pymode button.on{background:var(--ink);color:#fff}
+.pm-listen .char .py,.pm-listen .flip .f .p{opacity:0}
+.pm-look .char.ping .py{animation:pyPop .6s}
+@keyframes pyPop{40%{transform:scale(1.6)}}
+.char .py{display:block}
+@media (max-width:640px){.pymode{margin-left:0;width:100%;justify-content:space-between}}
 .flip .f .tap{font-size:12px;color:var(--ink-soft);margin-top:6px}
 .flip .b{transform:rotateY(180deg);color:#fff;text-align:center;gap:6px;font-size:15px;line-height:1.5}
 .flip .b b{font-size:18px}
@@ -800,7 +809,7 @@ const NEW=[
  lines:[
   ["那里的天/比别处的/更可爱，空气/是那么清鲜，天空/是那么明朗，使我/总想/高歌一曲，表示我/满心的愉快。","nà lǐ de tiān bǐ bié chù de gèng kě ài kōng qì shì nà me qīng xiān tiān kōng shì nà me míng lǎng shǐ wǒ zǒng xiǎng gāo gē yì qǔ biǎo shì wǒ mǎn xīn de yú kuài"],
   ["在天底下，一碧千里，而/并不茫茫。","zài tiān dǐ xia yí bì qiān lǐ ér bìng bù máng máng"],
-  ["羊群/一会儿/上了小丘，一会儿/又下来，走在哪里/都像/给无边的绿毯/绣上了/白色的大花。","yáng qún yí huì r shàng le xiǎo qiū yí huì r yòu xià lái zǒu zài nǎ lǐ dōu xiàng gěi wú biān de lǜ tǎn xiù shàng le bái sè de dà huā"],
+  ["羊群/一会儿/上了小丘，一会儿/又下来，走在哪里/都像/给无边的绿毯/绣上了/白色的大花。","yáng qún yí huì r shàng le xiǎo qiū yí huì r yòu xià lái zǒu zài nǎ li dōu xiàng gěi wú biān de lǜ tǎn xiù shàng le bái sè de dà huā"],
   ["那些小丘的线条/是那么柔美，就像/只用绿色渲染，不用/墨线勾勒的/中国画那样，到处/翠色欲流，轻轻/流入云际。","nà xiē xiǎo qiū de xiàn tiáo shì nà me róu měi jiù xiàng zhǐ yòng lǜ sè xuàn rǎn bú yòng mò xiàn gōu lè de zhōng guó huà nà yàng dào chù cuì sè yù liú qīng qīng liú rù yún jì"],
   ["马上的/男女老少/穿着/各色的衣裳，群马疾驰，襟飘带舞，像/一条彩虹/向我们/飞过来。","mǎ shàng de nán nǚ lǎo shào chuān zhe gè sè de yī shang qún mǎ jí chí jīn piāo dài wǔ xiàng yì tiáo cǎi hóng xiàng wǒ men fēi guò lái"],
   ["大家的/语言不同，心/可是一样。","dà jiā de yǔ yán bù tóng xīn kě shì yí yàng"],
@@ -1498,7 +1507,7 @@ function pickVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^zh/i.t
 const PYFIX={"还|huán":"环","少|shào":"绍","雨|yù":"玉","乐|yuè":"月","劲|jìng":"敬","缴|zhuó":"浊","朝|zhāo":"招","重|zhòng":"众","重|chóng":"虫","脉|mò":"莫","札|zhá":"闸","应|yīng":"英","那|nǎ":"哪","为|wèi":"未","为|wéi":"围","了|liǎo":"蓼","知|zhì":"智","与|yú":"鱼","当|dàng":"荡","没|mò":"莫","缝|féng":"逢","语|yù":"玉","供|gòng":"共","咽|yàn":"燕","匙|chí":"池","校|xiào":"孝","踧|cù":"促","踖|jí":"急"};
 function fixByPy(text,py){if(!py)return text;const ps=py.trim().split(/\s+/);const chars=[...text].filter(c=>!PUNCT.includes(c)&&c!=="/"&&c.trim());
   if(chars.length!==ps.length)return text;let k=0;return [...text].map(c=>{if(PUNCT.includes(c)||c==="/"||!c.trim())return c;const r=PYFIX[c+"|"+ps[k]];k++;return r||c}).join("")}
-const PHRASEFIX=[["清平乐","清平月"],["小时了了","小时蓼蓼"],["必当了了","必当蓼蓼"],["踧踖","促急"]];
+const PHRASEFIX=[["清平乐","清平月"],["小时了了","小时蓼蓼"],["必当了了","必当蓼蓼"],["踧踖","促急"],["藏戏","葬戏"]];
 function sayText(t){t=t.replace(/（[a-zāáǎàēéěèīíǐìōóǒòūúǔùüǖǘǚǜ\s]+）/gi,"");PHRASEFIX.forEach(([a,b])=>{t=t.split(a).join(b)});return t}
 if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
 function speak(text,{rate=.78,onend,py}={}){
@@ -1564,18 +1573,28 @@ function renderHome(){
 
 /* ========== 页面：课程 ========== */
 let cur=null,stepIdx=0;
+/* 读音模式：both=听+看（默认） listen=只听（藏起拼音） look=只看（点字不发声） */
+const PYMODES=[["listen","🔊 听"],["look","👀 看"],["both","听+看"]];
+const pyMode=()=>{const m=store.get("pymode","both");return PYMODES.some(x=>x[0]===m)?m:"both"};
+const hearOn=()=>pyMode()!=="look";
+function applyPyMode(){const m=pyMode();document.body.classList.toggle("pm-listen",m==="listen");document.body.classList.toggle("pm-look",m==="look");
+  document.querySelectorAll(".pymode button").forEach(b=>{const on=b.dataset.m===m;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+  const tip=document.querySelector("#readTip");if(tip)tip.textContent=m==="listen"?"拼音藏起来了，点任意一个字，听它怎么读。":m==="look"?"看拼音读一读，点字不会发声（想听可以点“全文朗读”）。":"点任意一个字，听它怎么读，上面还有拼音帮你。"}
 function renderLesson(id,step=0){
   stopSpeak();
   cur=LESSONS.find(l=>l.id===id);stepIdx=step;
   const done=store.get("done-"+id,[]);
   $("#app").innerHTML=`
   <div class="lesson-head"><button class="back" id="backBtn">← 书架</button>
-    <div><h2>${cur.title}</h2><div class="who">${cur.dynasty} · ${cur.author}</div></div></div>
+    <div><h2>${cur.title}</h2><div class="who">${cur.dynasty} · ${cur.author}</div></div>
+    <div class="pymode" role="group" aria-label="读音方式"><span>读音</span>${PYMODES.map(([m,t])=>`<button data-m="${m}">${t}</button>`).join("")}</div></div>
   <nav class="steps" aria-label="学习步骤">${STEPS.map((s,i)=>`<button class="step ${i===step?'on':''} ${done.includes(i)?'done':''}" data-step="${i}"><i>${done.includes(i)?'✓':i+1}</i>${s[0]}</button>`).join("")}</nav>
   <section id="panel"></section>`;
   $("#backBtn").onclick=()=>{location.hash=""};
+  document.querySelectorAll(".pymode button").forEach(b=>b.onclick=()=>{store.set("pymode",b.dataset.m);if(b.dataset.m==="look")stopSpeak();applyPyMode();toast(b.dataset.m==="listen"?"只听：拼音藏起来，点字听读音":b.dataset.m==="look"?"只看：显示拼音，点字不发声":"听+看：显示拼音，点字也能听")});
   document.querySelectorAll("[data-step]").forEach(b=>b.onclick=()=>goStep(+b.dataset.step));
   ({look:pLook,read:pRead,learn:pLearn,think:pThink,play:pPlay})[STEPS[step][1]]();
+  applyPyMode();
 }
 function goStep(i){
   const done=store.get("done-"+cur.id,[]);if(!done.includes(stepIdx)){done.push(stepIdx);store.set("done-"+cur.id,done)}
@@ -1608,13 +1627,12 @@ function pRead(){
   const prose=MODERN_T.includes(cur.type);
   const head=cur.summary?"课文内容速览":cur.type==="名言"?"名言诵读":prose?"精彩句段":"点字跟读";
   const pre=cur.summary?"下面是小墨点用自己的话概括的课文内容，不是课文原句，读完记得再读读课本哦。":prose?"课文很长，我们按时间顺序挑出最精彩的句子来读。":"";
-  $("#panel").innerHTML=`<div class="panel"><h3>读一读 · ${head}</h3><p class="hint">${pre}点任意一个字，听它怎么读。也可以打开“节奏线”，跟着斜线停顿朗读。</p>
-  <div class="btn-row" style="margin-top:0"><button class="btn" id="readAll">▶ 全文朗读</button><button class="btn ghost small" id="pyBtn">隐藏拼音</button><button class="btn ghost small" id="pauseBtn">显示节奏线</button></div>
+  $("#panel").innerHTML=`<div class="panel"><h3>读一读 · ${head}</h3><p class="hint">${pre}<span id="readTip"></span>也可以打开“节奏线”，跟着斜线停顿朗读。</p>
+  <div class="btn-row" style="margin-top:0"><button class="btn" id="readAll">▶ 全文朗读</button><button class="btn ghost small" id="pauseBtn">显示节奏线</button></div>
   <div class="poem" id="poem"><div class="ttl">${cur.title}<small>${cur.dynasty} · ${cur.author}</small></div>
   ${cur.lines.map((l,i)=>lineHTML(l[0],l[1],i)).join("")}</div>${nextBtn("去认一认")}</div>`;
   const poem=$("#poem");
-  poem.querySelectorAll(".char").forEach(c=>c.onclick=()=>{c.classList.remove("ping");void c.offsetWidth;c.classList.add("ping");stopSpeak();speak(c.dataset.ch,{rate:.7,py:c.dataset.py})});
-  $("#pyBtn").onclick=e=>{poem.classList.toggle("hide-py");e.currentTarget.textContent=poem.classList.contains("hide-py")?"显示拼音":"隐藏拼音";e.currentTarget.classList.toggle("on")};
+  poem.querySelectorAll(".char").forEach(c=>c.onclick=()=>{c.classList.remove("ping");void c.offsetWidth;c.classList.add("ping");if(!hearOn())return;stopSpeak();speak(c.dataset.ch,{rate:.7,py:c.dataset.py})});
   $("#pauseBtn").onclick=e=>{poem.classList.toggle("show-pause");e.currentTarget.textContent=poem.classList.contains("show-pause")?"隐藏节奏线":"显示节奏线";e.currentTarget.classList.toggle("on")};
   let playing=false;
   $("#readAll").onclick=e=>{
@@ -1642,7 +1660,7 @@ function pLearn(){
   const opened=new Set();
   document.querySelectorAll(".flip").forEach(f=>f.onclick=()=>{
     f.classList.toggle("open");
-    if(f.classList.contains("open")){speak(cur.words[f.dataset.i].w,{rate:.75,py:cur.words[f.dataset.i].p});opened.add(f.dataset.i);chime(true);
+    if(f.classList.contains("open")){if(hearOn())speak(cur.words[f.dataset.i].w,{rate:.75,py:cur.words[f.dataset.i].p});opened.add(f.dataset.i);chime(true);
       if(opened.size===cur.words.length){setTimeout(()=>{confetti();toast("太棒了！所有字词卡都翻开啦")},400)}}
   });
   bindNext();
@@ -1657,8 +1675,8 @@ function pThink(){
     <div class="tl">${cur.timeline.map(([d,a,x],i)=>`<button class="tl-node ${x?'xiang':'lue'}" style="animation-delay:${i*.08}s"><span class="badge">${x?'详':'略'}</span><span class="d">${d}</span><span class="act">${a}</span></button>`).join("")}</div></div>`:""}
   <div class="feel">${mascotSVG("cheer")}<p><b>小墨点说：</b>${cur.feel}</p></div>
   ${nextBtn("去闯关")}</div>`;
-  document.querySelectorAll(".tl-node").forEach(n=>n.onclick=()=>{n.classList.toggle("open");if(n.classList.contains("open")){chime(true);stopSpeak();speak(n.querySelector(".d").textContent+"，"+n.querySelector(".act").textContent,{rate:.95})}});
-  document.querySelectorAll(".scroll").forEach(s=>s.onclick=()=>{s.classList.toggle("open");if(s.classList.contains("open")){stopSpeak();speak(cur.trans[s.dataset.i],{rate:.95})}});
+  document.querySelectorAll(".tl-node").forEach(n=>n.onclick=()=>{n.classList.toggle("open");if(n.classList.contains("open")){chime(true);if(!hearOn())return;stopSpeak();speak(n.querySelector(".d").textContent+"，"+n.querySelector(".act").textContent,{rate:.95})}});
+  document.querySelectorAll(".scroll").forEach(s=>s.onclick=()=>{s.classList.toggle("open");if(s.classList.contains("open")&&hearOn()){stopSpeak();speak(cur.trans[s.dataset.i],{rate:.95})}});
   $("#openAll").onclick=()=>document.querySelectorAll(".scroll").forEach(s=>s.classList.add("open"));
   bindNext();
 }
